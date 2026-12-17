@@ -492,6 +492,7 @@
       let selectedId = null;
       let busy = false;
       let lorasLoaded = false;
+      let lorasLoading = false;
 
       const $ = (id) => document.getElementById(id);
 
@@ -644,7 +645,8 @@
       }
 
       async function loadLoras() {
-        if (!colabOnline) return;
+        if (!colabOnline || lorasLoading) return;
+        lorasLoading = true;
         setBusy(true);
         try {
           setStatus("Loading LoRAs from Google Drive...");
@@ -656,6 +658,7 @@
         } catch (err) {
           setStatus(err.message, "err");
         } finally {
+          lorasLoading = false;
           setBusy(false);
         }
       }
@@ -694,7 +697,7 @@
           }
 
           if (!busy) setBusy(false);
-          if (colabOnline && !lorasLoaded) {
+          if (colabOnline && !lorasLoaded && !lorasLoading && !busy) {
             loadLoras();
             loadHistory();
           } else if (colabOnline && !wasOnline) {
