@@ -38,11 +38,8 @@ const STORAGE_KEY = "hybrid_hub_config_v1";
 
 export function loadConfig(): HubConfig {
   const envUrl = (import.meta.env.VITE_HUB_URL as string | undefined) || "";
-  const defaultUrl =
-    envUrl ||
-    (import.meta.env.PROD ? `${window.location.origin}/hub` : "http://127.0.0.1:8787");
   const fallback: HubConfig = {
-    url: defaultUrl,
+    url: envUrl || window.location.origin,
     token: "",
   };
   try {

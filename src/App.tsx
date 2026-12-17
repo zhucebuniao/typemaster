@@ -259,8 +259,8 @@ export default function App() {
 
       {hubOnline === false && (
         <div className="error-banner">
-          Cannot reach Hub at <code>{config.url}</code> ({hubError}). Start local Hub with{" "}
-          <code>cd hub && npm run dev</code> or update Connection.
+          Cannot reach Hub at <code>{config.url}</code> ({hubError}). Start local dev with{" "}
+          <code>npm run dev</code> or update Connection.
         </div>
       )}
 
@@ -277,7 +277,7 @@ export default function App() {
             {nodes.length === 0 ? (
               <div className="empty-state">
                 <p>No workers registered yet.</p>
-                <pre className="cmd-snippet">{`python3 worker/worker.py \\\n  --hub ${config.url}`}</pre>
+                <pre className="cmd-snippet">{`python3 worker/worker.py \\\n  --hub ${config.url}${config.token ? " \\\n  --token <API_TOKEN>" : ""}`}</pre>
               </div>
             ) : (
               <ul className="node-list">
