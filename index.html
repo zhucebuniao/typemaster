@@ -458,11 +458,11 @@
       /* iOS Segmented Control */
       .segmented {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         background: var(--fill);
         padding: 3px;
         border-radius: 11px;
-        width: 196px;
+        width: 224px;
         position: relative;
       }
 
@@ -888,17 +888,18 @@
                 <div class="list-row">
                   <span class="row-title">Aspect</span>
                   <div class="segmented" role="radiogroup" aria-label="Aspect ratio">
-                    <button type="button" class="seg-btn active" data-size="1024x1024">1:1</button>
-                    <button type="button" class="seg-btn" data-size="768x1024">3:4</button>
-                    <button type="button" class="seg-btn" data-size="1024x768">4:3</button>
+                    <button type="button" class="seg-btn active" data-size="768x1344">9:16</button>
+                    <button type="button" class="seg-btn" data-size="1024x1024">1:1</button>
+                    <button type="button" class="seg-btn" data-size="1344x768">16:9</button>
+                    <button type="button" class="seg-btn" data-size="custom">Custom</button>
                   </div>
                 </div>
-                <div class="list-row">
-                  <span class="row-title">Steps</span>
-                  <div class="stepper">
-                    <button id="stepMinus" type="button" aria-label="Decrease steps">−</button>
-                    <span id="stepVal" class="stepper-val tabular">9</span>
-                    <button id="stepPlus" type="button" aria-label="Increase steps">+</button>
+                <div id="customSizeRow" class="list-row hidden">
+                  <span class="row-title">Size (px)</span>
+                  <div style="display: inline-flex; align-items: center; gap: 6px">
+                    <input id="customW" class="inline-num tabular" style="width: 64px" type="number" min="256" max="2048" step="16" value="768" aria-label="Width" />
+                    <span style="color: var(--label-3)">×</span>
+                    <input id="customH" class="inline-num tabular" style="width: 64px" type="number" min="256" max="2048" step="16" value="1344" aria-label="Height" />
                   </div>
                 </div>
                 <div class="list-row">
@@ -1034,8 +1035,8 @@
 
       let token = localStorage.getItem(TOKEN_KEY) || "";
       let activeTab = "create";
-      let selectedSize = "1024x1024";
-      let steps = 9;
+      let selectedSize = "768x1344";
+      const steps = 9;
       let selectedLora = "";
       let loras = [];
       let colabOnline = false;
@@ -1369,17 +1370,9 @@
         btn.onclick = () => {
           selectedSize = btn.dataset.size;
           document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          $("customSizeRow").classList.toggle("hidden", selectedSize !== "custom");
         };
       });
-
-      $("stepMinus").onclick = () => {
-        steps = Math.max(4, steps - 1);
-        $("stepVal").textContent = String(steps);
-      };
-      $("stepPlus").onclick = () => {
-        steps = Math.min(20, steps + 1);
-        $("stepVal").textContent = String(steps);
-      };
 
       $("triggerChip").onclick = () => {
         const cur = loras.find((l) => l.gdrive_uri === selectedLora);
@@ -1427,7 +1420,16 @@
         e.preventDefault();
         const prompt = $("promptInput").value.trim();
         if (!prompt || !colabOnline) return;
-        const [width, height] = selectedSize.split("x").map(Number);
+        let width, height;
+        if (selectedSize === "custom") {
+          const snap = (v, fb) => Math.max(256, Math.min(2048, Math.round((Number(v) || fb) / 16) * 16));
+          width = snap($("customW").value, 768);
+          height = snap($("customH").value, 1344);
+          $("customW").value = String(width);
+          $("customH").value = String(height);
+        } else {
+          [width, height] = selectedSize.split("x").map(Number);
+        }
         const seedRaw = $("seedInput").value.trim();
         const lora_scale = Number($("scaleRange").value);
 
