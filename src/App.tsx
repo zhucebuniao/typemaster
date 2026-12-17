@@ -206,7 +206,7 @@ export default function App() {
           <span className="brand-name">Hybrid Hub</span>
           <span className={`status-pill ${hubOnline ? "ok" : hubOnline === false ? "err" : ""}`}>
             <span className="dot" />
-            {hubOnline ? "Hub connected" : hubOnline === false ? "Hub unreachable" : "Connecting"}
+            {hubOnline ? "Connected" : hubOnline === false ? "Offline" : "Connecting"}
           </span>
         </div>
 

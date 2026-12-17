@@ -94,12 +94,14 @@ pre {
   height: 10px;
   border-radius: 3px;
   background: var(--accent);
+  flex-shrink: 0;
 }
 
 .brand-name {
   font-weight: 600;
   font-size: 15px;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .status-pill {
@@ -111,6 +113,8 @@ pre {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--surface-subtle);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .status-pill.ok .dot {
@@ -227,6 +231,8 @@ textarea {
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-ghost:hover {
@@ -571,10 +577,45 @@ textarea {
     border-right: none;
     border-bottom: 1px solid var(--border);
   }
+  .right-col {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
   .jobs-split {
     grid-template-columns: 1fr;
   }
   .hub-url-label {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .topbar-left,
+  .topbar-right {
+    gap: 8px;
+  }
+  .brand-name {
+    font-size: 14px;
+  }
+  .status-pill {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+  .btn-ghost {
+    padding: 5px 10px;
+  }
+  .panel-section,
+  .right-col {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .job-row {
+    grid-template-columns: 68px 1fr 56px 52px;
+  }
+  .job-route {
     display: none;
   }
 }
