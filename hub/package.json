@@ -1,0 +1,17 @@
+{
+	"name": "hub",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"typecheck": "cf workers types && tsc"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "latest",
+		"cf": "latest",
+		"typescript": "^5.8.3",
+		"vite": "^7.1.6"
+	}
+}
