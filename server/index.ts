@@ -53,6 +53,14 @@ async function ensureSchema(db: D1Database): Promise<void> {
         created_at INTEGER NOT NULL
       )
     `),
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS tunnels (
+        id TEXT PRIMARY KEY,
+        url TEXT NOT NULL,
+        meta TEXT NOT NULL DEFAULT '{}',
+        updated_at INTEGER NOT NULL
+      )
+    `),
   ]);
   schemaReady = true;
 }
@@ -128,6 +136,97 @@ export default {
     if (authErr) return authErr;
 
     await ensureSchema(hubEnv.DB);
+
+    // ─── Colab Tunnel Registration & Direct Proxy ───
+    if (pathname === "/api/tunnel" && request.method === "POST") {
+      const body = (await request.json()) as {
+        url?: string;
+        meta?: Record<string, unknown>;
+      };
+      const targetUrl = (body.url || "").trim().replace(/\/+$/, "");
+      if (!targetUrl.startsWith("https://")) {
+        return json({ error: "Valid https:// tunnel url is required" }, 400);
+      }
+      const now = Date.now();
+      await hubEnv.DB.prepare(
+        `INSERT INTO tunnels (id, url, meta, updated_at)
+         VALUES ('colab', ?1, ?2, ?3)
+         ON CONFLICT(id) DO UPDATE SET
+           url = excluded.url,
+           meta = excluded.meta,
+           updated_at = excluded.updated_at`
+      )
+        .bind(targetUrl, JSON.stringify(body.meta || {}), now)
+        .run();
+      return json({ ok: true, updated_at: now });
+    }
+
+    if (pathname === "/api/tunnel" && request.method === "GET") {
+      const row = await hubEnv.DB.prepare(
+        `SELECT url, meta, updated_at FROM tunnels WHERE id = 'colab'`
+      ).first<{ url: string; meta: string; updated_at: number }>();
+      if (!row) {
+        return json({ online: false, meta: null, updated_at: null });
+      }
+      const online = Date.now() - Number(row.updated_at) < 120_000;
+      return json({
+        online,
+        meta: parseJsonSafe<Record<string, unknown>>(row.meta, {}),
+        updated_at: row.updated_at,
+      });
+    }
+
+    if (pathname === "/api/tunnel" && request.method === "DELETE") {
+      await hubEnv.DB.prepare(`DELETE FROM tunnels WHERE id = 'colab'`).run();
+      return json({ ok: true });
+    }
+
+    if (pathname.startsWith("/api/colab/")) {
+      const row = await hubEnv.DB.prepare(
+        `SELECT url, updated_at FROM tunnels WHERE id = 'colab'`
+      ).first<{ url: string; updated_at: number }>();
+      if (!row || Date.now() - Number(row.updated_at) >= 120_000) {
+        return json({ error: "Colab L4 tunnel is offline" }, 503);
+      }
+      const subPath = pathname.slice("/api/colab".length) || "/";
+      const upstreamUrl = new URL(row.url + subPath);
+      url.searchParams.forEach((v, k) => {
+        if (k !== "token") upstreamUrl.searchParams.set(k, v);
+      });
+
+      const fwdHeaders = new Headers();
+      const ct = request.headers.get("Content-Type");
+      if (ct) fwdHeaders.set("Content-Type", ct);
+      if (hubEnv.API_TOKEN) fwdHeaders.set("X-Hub-Secret", hubEnv.API_TOKEN.trim());
+
+      try {
+        const upstreamResp = await fetch(upstreamUrl.toString(), {
+          method: request.method,
+          headers: fwdHeaders,
+          body:
+            request.method === "GET" || request.method === "HEAD"
+              ? undefined
+              : request.body,
+        });
+        const respHeaders = new Headers(CORS_HEADERS);
+        const respCt = upstreamResp.headers.get("Content-Type");
+        if (respCt) respHeaders.set("Content-Type", respCt);
+        const cd = upstreamResp.headers.get("Content-Disposition");
+        if (cd) respHeaders.set("Content-Disposition", cd);
+        return new Response(upstreamResp.body, {
+          status: upstreamResp.status,
+          headers: respHeaders,
+        });
+      } catch (err) {
+        return json(
+          {
+            error: "Failed to reach Colab tunnel",
+            detail: err instanceof Error ? err.message : String(err),
+          },
+          502
+        );
+      }
+    }
 
     // ─── Nodes ───
     if (pathname === "/api/nodes/heartbeat" && request.method === "POST") {

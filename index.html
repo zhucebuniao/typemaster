@@ -393,7 +393,7 @@
         <div class="topbar-left">
           <span class="brand-mark" aria-hidden="true"></span>
           <span class="brand-name">Z-Image</span>
-          <span id="macPill" class="pill"><span class="dot"></span><span>Checking</span></span>
+          <span id="gpuPill" class="pill"><span class="dot"></span><span>L4 offline</span></span>
         </div>
         <div class="topbar-right">
           <button id="lockBtn" type="button" class="btn-ghost">Lock</button>
@@ -486,10 +486,12 @@
 
       let token = localStorage.getItem(TOKEN_KEY) || "";
       let loras = [];
+      let colabOnline = false;
       let macOnline = false;
-      let galleryJobs = [];
-      let selectedJobId = null;
+      let galleryItems = [];
+      let selectedId = null;
       let busy = false;
+      let lorasLoaded = false;
 
       const $ = (id) => document.getElementById(id);
 
@@ -508,12 +510,19 @@
           lockUI("Invalid API token");
           throw new Error("Unauthorized");
         }
-        if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+        if (!res.ok) {
+          let msg = `HTTP ${res.status}`;
+          try {
+            const j = await res.json();
+            msg = j.error || msg;
+          } catch {}
+          throw new Error(msg);
+        }
         return res.json();
       }
 
-      function fileUrl(key) {
-        return `${HUB}/api/files/${encodeURIComponent(key)}?token=${encodeURIComponent(token)}`;
+      function imageUrl(path) {
+        return `${HUB}${path}?token=${encodeURIComponent(token)}`;
       }
 
       function setStatus(msg, cls = "") {
@@ -524,14 +533,15 @@
 
       function setBusy(v) {
         busy = v;
-        $("genBtn").disabled = v || !macOnline;
+        $("genBtn").disabled = v || !colabOnline;
+        $("refreshLorasBtn").disabled = v || !colabOnline;
         $("startL4Btn").disabled = v || !macOnline;
         $("stopL4Btn").disabled = v || !macOnline;
-        $("refreshLorasBtn").disabled = v || !macOnline;
       }
 
       function lockUI(errMsg = "") {
         token = "";
+        lorasLoaded = false;
         localStorage.removeItem(TOKEN_KEY);
         $("appShell").classList.add("hidden");
         $("lockScreen").classList.remove("hidden");
@@ -558,7 +568,7 @@
         }
       }
 
-      async function dispatchAndWait(type, payload, label) {
+      async function dispatchMac(type, payload, label) {
         setBusy(true);
         try {
           setStatus(`${label}: queued...`);
@@ -567,10 +577,9 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ type, target_capability: "zimage", payload }),
           });
-          const done = await waitForJob(job.id, (j, sec) => {
+          return await waitForJob(job.id, (j, sec) => {
             setStatus(`${label}: ${j.status} (${sec}s)...`);
           });
-          return done;
         } finally {
           setBusy(false);
         }
@@ -602,74 +611,98 @@
       }
 
       function renderGallery() {
-        const active = galleryJobs.find((j) => j.id === selectedJobId) || galleryJobs[0];
-        if (!active || !active.artifact_key) {
-          $("stage").innerHTML = `<div class="stage-empty">Generate an image with Z-Image-Turbo on Colab L4.</div>`;
+        const active = galleryItems.find((i) => i.id === selectedId) || galleryItems[0];
+        if (!active || !active.image_path) {
+          $("stage").innerHTML = `<div class="stage-empty">${colabOnline ? "Ready on Colab L4. Enter a prompt to generate." : "Colab L4 is offline. Click Start L4 or run colab/up.py."}</div>`;
           $("metaBar").classList.add("hidden");
           $("thumbsWrap").classList.add("hidden");
           return;
         }
-        selectedJobId = active.id;
-        const url = fileUrl(active.artifact_key);
+        selectedId = active.id;
+        const url = imageUrl(active.image_path);
         $("stage").innerHTML = `<img src="${url}" alt="Generated image" />`;
         $("downloadLink").href = url;
-        const r = active.result || {};
         const tags = [];
-        if (r.width && r.height) tags.push(`${r.width}×${r.height}`);
-        if (r.seed != null) tags.push(`seed:${r.seed}`);
-        if (r.gpu_elapsed_s != null) tags.push(`${r.gpu_elapsed_s}s`);
-        if (r.lora) tags.push(r.lora.split("/").pop());
+        if (active.width && active.height) tags.push(`${active.width}×${active.height}`);
+        if (active.seed != null) tags.push(`seed:${active.seed}`);
+        if (active.gpu_elapsed_s != null) tags.push(`${active.gpu_elapsed_s}s`);
+        if (active.lora) tags.push(active.lora.split("/").pop());
         $("metaTags").innerHTML = tags.map((t) => `<span>${t}</span>`).join("");
         $("metaBar").classList.remove("hidden");
 
         const thumbs = $("thumbs");
         thumbs.innerHTML = "";
-        for (const j of galleryJobs) {
+        for (const item of galleryItems) {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = `thumb ${j.id === selectedJobId ? "active" : ""}`;
-          btn.innerHTML = `<img src="${fileUrl(j.artifact_key)}" alt="" loading="lazy" />`;
-          btn.onclick = () => { selectedJobId = j.id; renderGallery(); };
+          btn.className = `thumb ${item.id === selectedId ? "active" : ""}`;
+          btn.innerHTML = `<img src="${imageUrl(item.image_path)}" alt="" loading="lazy" />`;
+          btn.onclick = () => { selectedId = item.id; renderGallery(); };
           thumbs.appendChild(btn);
         }
         $("thumbsWrap").classList.remove("hidden");
       }
 
-      async function pollState() {
-        if (!token) return;
+      async function loadLoras() {
+        if (!colabOnline) return;
+        setBusy(true);
         try {
-          const [{ nodes }, { jobs }] = await Promise.all([api("/api/nodes"), api("/api/jobs")]);
-          const mac = nodes.find((n) => n.capabilities && n.capabilities.includes("zimage") && n.online);
-          macOnline = Boolean(mac);
-          const pill = $("macPill");
-          pill.innerHTML = macOnline
-            ? `<span class="dot ok"></span><span>Mac online</span>`
-            : `<span class="dot err"></span><span>Mac offline</span>`;
-          if (!busy) setBusy(false);
-
-          const imgs = jobs.filter((j) => j.type === "zimage_generate" && j.status === "completed" && j.artifact_key);
-          if (imgs.length !== galleryJobs.length || (imgs[0]?.id !== galleryJobs[0]?.id)) {
-            galleryJobs = imgs;
-            renderGallery();
-          }
-        } catch {
-          // handled by api() on 401
+          setStatus("Loading LoRAs from Google Drive...");
+          const data = await api("/api/colab/loras");
+          loras = data.loras || [];
+          lorasLoaded = true;
+          renderLoras();
+          setStatus(`Loaded ${loras.length} LoRA(s).`, "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        } finally {
+          setBusy(false);
         }
       }
 
-      async function loadLoras() {
-        if (!macOnline) {
-          setStatus("Mac worker offline. Start worker/zimage_worker.py on Mac.", "err");
-          return;
-        }
+      async function loadHistory() {
+        if (!colabOnline) return;
         try {
-          const done = await dispatchAndWait("zimage_loras", {}, "Scanning Drive LoRAs");
-          loras = done.result?.loras || [];
-          renderLoras();
-          setStatus(`Loaded ${loras.length} LoRA(s) from Google Drive.`, "ok");
-        } catch (err) {
-          setStatus(err.message, "err");
-        }
+          const data = await api("/api/colab/history");
+          const items = data.items || [];
+          if (items.length !== galleryItems.length || items[0]?.id !== galleryItems[0]?.id) {
+            galleryItems = items;
+            renderGallery();
+          }
+        } catch {}
+      }
+
+      async function pollState() {
+        if (!token) return;
+        try {
+          const [tunnel, { nodes }] = await Promise.all([
+            api("/api/tunnel"),
+            api("/api/nodes"),
+          ]);
+          const wasOnline = colabOnline;
+          colabOnline = Boolean(tunnel.online);
+          macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
+
+          const pill = $("gpuPill");
+          if (colabOnline) {
+            const loaded = tunnel.meta?.model_loaded;
+            pill.innerHTML = loaded
+              ? `<span class="dot ok"></span><span>L4 ready</span>`
+              : `<span class="dot warn"></span><span>L4 loading</span>`;
+          } else {
+            pill.innerHTML = `<span class="dot err"></span><span>L4 offline</span>`;
+          }
+
+          if (!busy) setBusy(false);
+          if (colabOnline && !lorasLoaded) {
+            loadLoras();
+            loadHistory();
+          } else if (colabOnline && !wasOnline) {
+            loadHistory();
+          } else if (!colabOnline && galleryItems.length === 0) {
+            renderGallery();
+          }
+        } catch {}
       }
 
       $("lockForm").onsubmit = async (e) => {
@@ -677,14 +710,11 @@
         token = $("tokenInput").value.trim();
         if (!token) return;
         try {
-          await api("/api/nodes");
+          await api("/api/tunnel");
           localStorage.setItem(TOKEN_KEY, token);
           unlockUI();
           await pollState();
-          if (macOnline) loadLoras();
-        } catch {
-          // handled by lockUI
-        }
+        } catch {}
       };
 
       $("lockBtn").onclick = () => lockUI();
@@ -704,8 +734,9 @@
 
       $("startL4Btn").onclick = async () => {
         try {
-          await dispatchAndWait("zimage_init", { session: "zimage", gpu: "L4" }, "Starting Colab L4 + Z-Image");
-          setStatus("Colab L4 ready (Z-Image-Turbo loaded).", "ok");
+          await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting Colab L4");
+          await pollState();
+          setStatus("Colab L4 online (direct tunnel ready).", "ok");
         } catch (err) {
           setStatus(err.message, "err");
         }
@@ -713,7 +744,10 @@
 
       $("stopL4Btn").onclick = async () => {
         try {
-          await dispatchAndWait("zimage_stop", { session: "zimage" }, "Stopping Colab L4");
+          await dispatchMac("zimage_stop", { session: "zimage" }, "Stopping Colab L4");
+          colabOnline = false;
+          lorasLoaded = false;
+          await pollState();
           setStatus("Colab L4 released.", "ok");
         } catch (err) {
           setStatus(err.message, "err");
@@ -723,19 +757,23 @@
       $("genForm").onsubmit = async (e) => {
         e.preventDefault();
         const prompt = $("promptInput").value.trim();
-        if (!prompt) return;
+        if (!prompt || !colabOnline) return;
         const [width, height] = $("sizeSelect").value.split("x").map(Number);
         const steps = Number($("stepsInput").value) || 9;
         const seedRaw = $("seedInput").value.trim();
         const lora = $("loraSelect").value;
         const lora_scale = Number($("scaleRange").value);
 
+        setBusy(true);
+        const t0 = Date.now();
+        const ticker = setInterval(() => {
+          setStatus(`Generating on Colab L4 (${Math.floor((Date.now() - t0) / 1000)}s)...`);
+        }, 500);
         try {
-          const done = await dispatchAndWait(
-            "zimage_generate",
-            {
-              session: "zimage",
-              gpu: "L4",
+          const item = await api("/api/colab/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
               prompt,
               width,
               height,
@@ -743,14 +781,17 @@
               seed: seedRaw ? Number(seedRaw) : null,
               lora: lora || null,
               lora_scale,
-            },
-            "Generating on Colab L4"
-          );
-          selectedJobId = done.id;
-          await pollState();
-          setStatus(`Done (${done.result?.gpu_elapsed_s ?? "?"}s, seed ${done.result?.seed ?? "?"}).`, "ok");
+            }),
+          });
+          selectedId = item.id;
+          galleryItems = [item, ...galleryItems.filter((x) => x.id !== item.id)];
+          renderGallery();
+          setStatus(`Done (${item.gpu_elapsed_s}s, seed ${item.seed}).`, "ok");
         } catch (err) {
           setStatus(err.message, "err");
+        } finally {
+          clearInterval(ticker);
+          setBusy(false);
         }
       };
 
@@ -760,14 +801,11 @@
           return;
         }
         try {
-          await api("/api/nodes");
+          await api("/api/tunnel");
           unlockUI();
           await pollState();
-          if (macOnline) loadLoras();
-        } catch {
-          // lockUI called on 401
-        }
-        setInterval(pollState, 3000);
+        } catch {}
+        setInterval(pollState, 3500);
       })();
     </script>
   </body>

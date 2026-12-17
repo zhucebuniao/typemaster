@@ -31,6 +31,9 @@ from typing import Any
 ZIMAGE_CLI = os.path.expanduser(
     "~/.gemini/config/plugins/colab/skills/colab-image-gen/scripts/zimage_cli.py"
 )
+COLAB_UP_PY = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "colab", "up.py"
+)
 GDRIVE_SA_PATH = os.path.expanduser("~/.config/colab-cli/gdrive-sa.json")
 OUTPUT_DIR = os.path.abspath("outputs")
 
@@ -218,10 +221,18 @@ def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dic
         return {"loras": loras, "count": len(loras)}
 
     if job_type == "zimage_init":
-        code, out = run_zimage_cli(["init", "-s", session, "--gpu", gpu], timeout=900)
-        if code != 0:
-            raise RuntimeError(out[-1500:])
-        return {"session": session, "gpu": gpu, "ready": True, "log": out[-800:]}
+        cmd = [
+            "python3",
+            COLAB_UP_PY,
+            "-s", session,
+            "--gpu", gpu,
+            "--hub", client.base_url,
+            "--token", client.token,
+        ]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stdout or "")[-1500:])
+        return {"session": session, "gpu": gpu, "ready": True, "log": (proc.stdout or "")[-800:]}
 
     if job_type == "zimage_status":
         code, out = run_zimage_cli(["status", "-s", session], timeout=60)
@@ -229,6 +240,10 @@ def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dic
 
     if job_type == "zimage_stop":
         code, out = run_zimage_cli(["stop", "-s", session], timeout=60)
+        try:
+            client.request_json("DELETE", "/api/tunnel")
+        except Exception:
+            pass
         if code != 0:
             raise RuntimeError(out[-800:])
         return {"session": session, "stopped": True, "output": out.strip()[-400:]}
