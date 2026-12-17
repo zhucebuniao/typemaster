@@ -481,7 +481,7 @@
     </div>
 
     <script>
-      const HUB = `${window.location.origin}/hub`;
+      const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
 
       let token = localStorage.getItem(TOKEN_KEY) || "";

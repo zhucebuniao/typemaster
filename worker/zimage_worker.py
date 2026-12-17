@@ -6,7 +6,7 @@ Connects outbound to Cloudflare Hybrid Hub (no port forwarding or tunnel needed)
 
 Usage:
     HTTPS_PROXY=http://127.0.0.1:1082 python3 worker/zimage_worker.py \
-      --hub https://typemaster-alpha.vercel.app/hub \
+      --hub https://hybrid-hub.qxq-199212.workers.dev \
       --token <API_TOKEN>
 """
 
@@ -298,7 +298,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Mac Z-Image Colab Worker")
     parser.add_argument(
         "--hub",
-        default=os.environ.get("HUB_URL", "https://typemaster-alpha.vercel.app/hub"),
+        default=os.environ.get("HUB_URL", "https://hybrid-hub.qxq-199212.workers.dev"),
     )
     parser.add_argument("--token", default=os.environ.get("HUB_TOKEN", ""))
     parser.add_argument("--poll-interval", type=float, default=1.5)

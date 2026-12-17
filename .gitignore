@@ -1,4 +1,8 @@
 .DS_Store
+node_modules/
+dist/
+.cloudflare/
+.wrangler/
 __pycache__/
 *.pyc
 outputs/

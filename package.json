@@ -1,0 +1,16 @@
+{
+  "name": "zimage-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "latest",
+    "cf": "latest",
+    "vite": "^7.1.6"
+  }
+}
