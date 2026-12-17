@@ -2,133 +2,773 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lab</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Z-Image Studio</title>
     <style>
       :root {
         --bg: #fafafa;
-        --text: #18181b;
-        --muted: #71717a;
+        --surface: #ffffff;
+        --subtle: #f4f4f5;
         --border: #e4e4e7;
+        --text: #18181b;
+        --muted: #52525b;
+        --faint: #71717a;
         --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --ok: #059669;
+        --warn: #d97706;
+        --err: #dc2626;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #0b0c0e;
+          --surface: #131518;
+          --subtle: #1c1f24;
+          --border: #272a30;
           --text: #f4f4f5;
           --muted: #a1a1aa;
-          --border: #27272a;
-          --accent: #60a5fa;
+          --faint: #71717a;
+          --accent: #3b82f6;
+          --accent-hover: #2563eb;
         }
       }
 
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      html,
-      body {
-        height: 100%;
-      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
       body {
-        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        font-family: var(--font-sans);
         background: var(--bg);
         color: var(--text);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 32px 24px;
+        font-size: 14px;
+        line-height: 1.5;
+        min-height: 100vh;
         -webkit-font-smoothing: antialiased;
       }
 
-      header,
-      main,
-      footer {
-        width: 100%;
-        max-width: 640px;
-        margin: 0 auto;
+      code, pre { font-family: var(--font-mono); }
+
+      /* Lock Screen */
+      .lock-shell {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
       }
 
-      header {
+      .lock-box {
+        width: 100%;
+        max-width: 340px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* Shell */
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .hidden { display: none !important; }
+
+      .topbar {
+        height: 56px;
+        padding: 0 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
       }
 
-      .brand {
+      .topbar-left, .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand-mark {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--accent);
+        flex-shrink: 0;
+      }
+
+      .brand-name {
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .pill {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--subtle);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
+        background: var(--faint);
+        flex-shrink: 0;
+      }
+      .dot.ok { background: var(--ok); }
+      .dot.warn { background: var(--warn); }
+      .dot.err { background: var(--err); }
+
+      /* Buttons & Inputs */
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      }
+
+      .btn-primary {
         background: var(--accent);
+        color: #fff;
+        border: none;
+        padding: 9px 16px;
       }
+      .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+      .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn-primary.full { width: 100%; }
 
-      a {
+      .btn-ghost {
+        background: transparent;
         color: var(--muted);
-        text-decoration: none;
-        font-size: 14px;
-        transition: color 0.15s ease;
+        border: 1px solid var(--border);
+        padding: 6px 12px;
+        font-size: 12px;
       }
+      .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--faint); }
+      .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
 
-      a:hover {
+      .btn-danger {
+        background: transparent;
+        color: var(--err);
+        border: 1px solid var(--border);
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .btn-danger:hover:not(:disabled) { border-color: var(--err); }
+      .btn-danger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      input, select, textarea {
+        font-family: inherit;
+        font-size: 13px;
         color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        outline: none;
+        width: 100%;
+      }
+      input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+      textarea { resize: vertical; line-height: 1.5; }
+      input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent); }
+
+      /* Workspace */
+      .workspace {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        min-height: 0;
       }
 
-      main {
-        padding: 48px 0;
+      .controls {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
       }
 
-      h1 {
-        font-size: clamp(28px, 6vw, 40px);
-        font-weight: 600;
-        letter-spacing: -0.03em;
-        line-height: 1.2;
-        margin-bottom: 16px;
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
       }
 
-      p {
-        font-size: 15px;
-        line-height: 1.6;
+      .field-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .field label, .field-label {
+        font-size: 12px;
+        font-weight: 500;
         color: var(--muted);
-        max-width: 44ch;
       }
 
-      footer {
-        padding-top: 24px;
-        border-top: 1px solid var(--border);
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .inline-select {
+        display: flex;
+        gap: 8px;
+      }
+      .inline-select select { flex: 1; min-width: 0; }
+
+      .trigger-chip {
+        align-self: flex-start;
+        background: var(--subtle);
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: 3px 8px;
+        font-size: 12px;
+        font-family: var(--font-mono);
+      }
+      .trigger-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+      .gpu-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .gpu-actions { display: flex; gap: 8px; }
+
+      .status-msg {
         font-size: 12px;
         color: var(--muted);
+        min-height: 18px;
+      }
+      .status-msg.err { color: var(--err); }
+      .status-msg.ok { color: var(--ok); }
+
+      /* Gallery */
+      .gallery {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        min-width: 0;
+      }
+
+      .stage {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        min-height: 360px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .stage img {
+        max-width: 100%;
+        max-height: 70vh;
+        display: block;
+        object-fit: contain;
+      }
+
+      .stage-empty {
+        color: var(--faint);
+        font-size: 13px;
+        padding: 32px;
+        text-align: center;
+      }
+
+      .meta-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .meta-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-family: var(--font-mono);
+      }
+
+      .download-link {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .download-link:hover { text-decoration: underline; }
+
+      .thumbs-head {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--faint);
+      }
+
+      .thumbs {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 12px;
+      }
+
+      .thumb {
+        aspect-ratio: 1;
+        border: 2px solid transparent;
+        border-radius: 6px;
+        overflow: hidden;
+        padding: 0;
+        background: var(--subtle);
+      }
+      .thumb.active { border-color: var(--accent); }
+      .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+      @media (max-width: 900px) {
+        .workspace { grid-template-columns: 1fr; }
+        .controls { border-right: none; border-bottom: 1px solid var(--border); }
+        .gallery { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+      }
+
+      @media (max-width: 640px) {
+        .topbar { padding: 0 16px; gap: 8px; }
+        .brand-name { font-size: 14px; }
+        .pill { font-size: 11px; padding: 3px 8px; }
+        .btn-ghost, .btn-danger { padding: 5px 10px; }
+        .controls, .gallery { padding-left: 16px; padding-right: 16px; }
       }
     </style>
   </head>
   <body>
-    <header>
-      <span class="brand">
-        <span class="dot" aria-hidden="true"></span>
-        Lab
-      </span>
-      <a href="https://github.com/zhucebuniao" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </header>
+    <!-- Lock Screen -->
+    <div id="lockScreen" class="lock-shell">
+      <form id="lockForm" class="lock-box">
+        <div class="topbar-left">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Z-Image Studio</span>
+        </div>
+        <div class="field">
+          <label for="tokenInput">API Token</label>
+          <input id="tokenInput" type="password" placeholder="Enter access token" autocomplete="off" required />
+        </div>
+        <div id="lockError" class="status-msg err"></div>
+        <button type="submit" class="btn-primary full">Unlock</button>
+      </form>
+    </div>
 
-    <main>
-      <h1>Something new is coming.</h1>
-      <p>施工中，敬请期待。</p>
-    </main>
+    <!-- Main Studio -->
+    <div id="appShell" class="app-shell hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">Z-Image</span>
+          <span id="macPill" class="pill"><span class="dot"></span><span>Checking</span></span>
+        </div>
+        <div class="topbar-right">
+          <button id="lockBtn" type="button" class="btn-ghost">Lock</button>
+        </div>
+      </header>
 
-    <footer>© 2026</footer>
+      <main class="workspace">
+        <section class="controls">
+          <div class="gpu-bar">
+            <span class="field-label">Colab L4 GPU</span>
+            <div class="gpu-actions">
+              <button id="startL4Btn" type="button" class="btn-ghost">Start L4</button>
+              <button id="stopL4Btn" type="button" class="btn-danger">Stop L4</button>
+            </div>
+          </div>
+
+          <form id="genForm" class="field" style="gap: 14px">
+            <div class="field">
+              <label for="promptInput">Prompt</label>
+              <textarea id="promptInput" rows="4" placeholder="Describe the image..." required></textarea>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="loraSelect">LoRA (Google Drive)</label>
+                <button id="refreshLorasBtn" type="button" class="btn-ghost" style="padding: 2px 8px; font-size: 11px">Refresh</button>
+              </div>
+              <div class="inline-select">
+                <select id="loraSelect">
+                  <option value="">None (base Z-Image-Turbo)</option>
+                </select>
+              </div>
+              <button id="triggerChip" type="button" class="trigger-chip hidden"></button>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="scaleRange">LoRA Scale</label>
+                <span id="scaleVal" class="field-label" style="font-family: var(--font-mono)">0.8</span>
+              </div>
+              <input id="scaleRange" type="range" min="0" max="1.5" step="0.05" value="0.8" />
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="sizeSelect">Size</label>
+                <select id="sizeSelect">
+                  <option value="1024x1024">1024 × 1024</option>
+                  <option value="768x1024">768 × 1024</option>
+                  <option value="1024x768">1024 × 768</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="stepsInput">Steps</label>
+                <input id="stepsInput" type="number" min="4" max="20" value="9" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="seedInput">Seed (optional)</label>
+              <input id="seedInput" type="number" placeholder="Random" />
+            </div>
+
+            <button id="genBtn" type="submit" class="btn-primary full">Generate</button>
+            <div id="statusMsg" class="status-msg"></div>
+          </form>
+        </section>
+
+        <section class="gallery">
+          <div id="stage" class="stage">
+            <div class="stage-empty">Generate an image with Z-Image-Turbo on Colab L4.</div>
+          </div>
+
+          <div id="metaBar" class="meta-bar hidden">
+            <div id="metaTags" class="meta-tags"></div>
+            <a id="downloadLink" class="download-link" target="_blank" rel="noopener noreferrer">Download</a>
+          </div>
+
+          <div id="thumbsWrap" class="hidden" style="display: flex; flex-direction: column; gap: 10px">
+            <div class="thumbs-head">Recent</div>
+            <div id="thumbs" class="thumbs"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const HUB = `${window.location.origin}/hub`;
+      const TOKEN_KEY = "zimage_hub_token_v1";
+
+      let token = localStorage.getItem(TOKEN_KEY) || "";
+      let loras = [];
+      let macOnline = false;
+      let galleryJobs = [];
+      let selectedJobId = null;
+      let busy = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function headers(extra = {}) {
+        const h = { ...extra };
+        if (token) h["Authorization"] = `Bearer ${token}`;
+        return h;
+      }
+
+      async function api(path, opts = {}) {
+        const res = await fetch(`${HUB}${path}`, {
+          ...opts,
+          headers: headers(opts.headers || {}),
+        });
+        if (res.status === 401) {
+          lockUI("Invalid API token");
+          throw new Error("Unauthorized");
+        }
+        if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+        return res.json();
+      }
+
+      function fileUrl(key) {
+        return `${HUB}/api/files/${encodeURIComponent(key)}?token=${encodeURIComponent(token)}`;
+      }
+
+      function setStatus(msg, cls = "") {
+        const el = $("statusMsg");
+        el.textContent = msg;
+        el.className = `status-msg ${cls}`.trim();
+      }
+
+      function setBusy(v) {
+        busy = v;
+        $("genBtn").disabled = v || !macOnline;
+        $("startL4Btn").disabled = v || !macOnline;
+        $("stopL4Btn").disabled = v || !macOnline;
+        $("refreshLorasBtn").disabled = v || !macOnline;
+      }
+
+      function lockUI(errMsg = "") {
+        token = "";
+        localStorage.removeItem(TOKEN_KEY);
+        $("appShell").classList.add("hidden");
+        $("lockScreen").classList.remove("hidden");
+        $("lockError").textContent = errMsg;
+        $("tokenInput").value = "";
+        $("tokenInput").focus();
+      }
+
+      function unlockUI() {
+        $("lockScreen").classList.add("hidden");
+        $("appShell").classList.remove("hidden");
+        $("lockError").textContent = "";
+      }
+
+      async function waitForJob(jobId, onTick) {
+        const t0 = Date.now();
+        while (true) {
+          const { job } = await api(`/api/jobs/${jobId}`);
+          const sec = Math.floor((Date.now() - t0) / 1000);
+          if (onTick) onTick(job, sec);
+          if (job.status === "completed") return job;
+          if (job.status === "failed") throw new Error(job.error || "Job failed");
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+      }
+
+      async function dispatchAndWait(type, payload, label) {
+        setBusy(true);
+        try {
+          setStatus(`${label}: queued...`);
+          const { job } = await api("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type, target_capability: "zimage", payload }),
+          });
+          const done = await waitForJob(job.id, (j, sec) => {
+            setStatus(`${label}: ${j.status} (${sec}s)...`);
+          });
+          return done;
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      function renderLoras() {
+        const sel = $("loraSelect");
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">None (base Z-Image-Turbo)</option>`;
+        for (const l of loras) {
+          const opt = document.createElement("option");
+          opt.value = l.gdrive_uri;
+          opt.textContent = l.size_mb ? `${l.name} (${l.size_mb} MB)` : l.name;
+          sel.appendChild(opt);
+        }
+        if (prev && loras.some((l) => l.gdrive_uri === prev)) sel.value = prev;
+        updateTriggerChip();
+      }
+
+      function updateTriggerChip() {
+        const cur = loras.find((l) => l.gdrive_uri === $("loraSelect").value);
+        const chip = $("triggerChip");
+        if (cur && cur.trigger_word) {
+          chip.textContent = `+ ${cur.trigger_word}`;
+          chip.classList.remove("hidden");
+        } else {
+          chip.classList.add("hidden");
+        }
+      }
+
+      function renderGallery() {
+        const active = galleryJobs.find((j) => j.id === selectedJobId) || galleryJobs[0];
+        if (!active || !active.artifact_key) {
+          $("stage").innerHTML = `<div class="stage-empty">Generate an image with Z-Image-Turbo on Colab L4.</div>`;
+          $("metaBar").classList.add("hidden");
+          $("thumbsWrap").classList.add("hidden");
+          return;
+        }
+        selectedJobId = active.id;
+        const url = fileUrl(active.artifact_key);
+        $("stage").innerHTML = `<img src="${url}" alt="Generated image" />`;
+        $("downloadLink").href = url;
+        const r = active.result || {};
+        const tags = [];
+        if (r.width && r.height) tags.push(`${r.width}×${r.height}`);
+        if (r.seed != null) tags.push(`seed:${r.seed}`);
+        if (r.gpu_elapsed_s != null) tags.push(`${r.gpu_elapsed_s}s`);
+        if (r.lora) tags.push(r.lora.split("/").pop());
+        $("metaTags").innerHTML = tags.map((t) => `<span>${t}</span>`).join("");
+        $("metaBar").classList.remove("hidden");
+
+        const thumbs = $("thumbs");
+        thumbs.innerHTML = "";
+        for (const j of galleryJobs) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `thumb ${j.id === selectedJobId ? "active" : ""}`;
+          btn.innerHTML = `<img src="${fileUrl(j.artifact_key)}" alt="" loading="lazy" />`;
+          btn.onclick = () => { selectedJobId = j.id; renderGallery(); };
+          thumbs.appendChild(btn);
+        }
+        $("thumbsWrap").classList.remove("hidden");
+      }
+
+      async function pollState() {
+        if (!token) return;
+        try {
+          const [{ nodes }, { jobs }] = await Promise.all([api("/api/nodes"), api("/api/jobs")]);
+          const mac = nodes.find((n) => n.capabilities && n.capabilities.includes("zimage") && n.online);
+          macOnline = Boolean(mac);
+          const pill = $("macPill");
+          pill.innerHTML = macOnline
+            ? `<span class="dot ok"></span><span>Mac online</span>`
+            : `<span class="dot err"></span><span>Mac offline</span>`;
+          if (!busy) setBusy(false);
+
+          const imgs = jobs.filter((j) => j.type === "zimage_generate" && j.status === "completed" && j.artifact_key);
+          if (imgs.length !== galleryJobs.length || (imgs[0]?.id !== galleryJobs[0]?.id)) {
+            galleryJobs = imgs;
+            renderGallery();
+          }
+        } catch {
+          // handled by api() on 401
+        }
+      }
+
+      async function loadLoras() {
+        if (!macOnline) {
+          setStatus("Mac worker offline. Start worker/zimage_worker.py on Mac.", "err");
+          return;
+        }
+        try {
+          const done = await dispatchAndWait("zimage_loras", {}, "Scanning Drive LoRAs");
+          loras = done.result?.loras || [];
+          renderLoras();
+          setStatus(`Loaded ${loras.length} LoRA(s) from Google Drive.`, "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        }
+      }
+
+      $("lockForm").onsubmit = async (e) => {
+        e.preventDefault();
+        token = $("tokenInput").value.trim();
+        if (!token) return;
+        try {
+          await api("/api/nodes");
+          localStorage.setItem(TOKEN_KEY, token);
+          unlockUI();
+          await pollState();
+          if (macOnline) loadLoras();
+        } catch {
+          // handled by lockUI
+        }
+      };
+
+      $("lockBtn").onclick = () => lockUI();
+      $("loraSelect").onchange = updateTriggerChip;
+      $("scaleRange").oninput = () => { $("scaleVal").textContent = $("scaleRange").value; };
+      $("triggerChip").onclick = () => {
+        const cur = loras.find((l) => l.gdrive_uri === $("loraSelect").value);
+        if (!cur || !cur.trigger_word) return;
+        const p = $("promptInput");
+        if (!p.value.includes(cur.trigger_word)) {
+          p.value = p.value ? `${cur.trigger_word}, ${p.value}` : cur.trigger_word;
+        }
+        p.focus();
+      };
+
+      $("refreshLorasBtn").onclick = loadLoras;
+
+      $("startL4Btn").onclick = async () => {
+        try {
+          await dispatchAndWait("zimage_init", { session: "zimage", gpu: "L4" }, "Starting Colab L4 + Z-Image");
+          setStatus("Colab L4 ready (Z-Image-Turbo loaded).", "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        }
+      };
+
+      $("stopL4Btn").onclick = async () => {
+        try {
+          await dispatchAndWait("zimage_stop", { session: "zimage" }, "Stopping Colab L4");
+          setStatus("Colab L4 released.", "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        }
+      };
+
+      $("genForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const prompt = $("promptInput").value.trim();
+        if (!prompt) return;
+        const [width, height] = $("sizeSelect").value.split("x").map(Number);
+        const steps = Number($("stepsInput").value) || 9;
+        const seedRaw = $("seedInput").value.trim();
+        const lora = $("loraSelect").value;
+        const lora_scale = Number($("scaleRange").value);
+
+        try {
+          const done = await dispatchAndWait(
+            "zimage_generate",
+            {
+              session: "zimage",
+              gpu: "L4",
+              prompt,
+              width,
+              height,
+              steps,
+              seed: seedRaw ? Number(seedRaw) : null,
+              lora: lora || null,
+              lora_scale,
+            },
+            "Generating on Colab L4"
+          );
+          selectedJobId = done.id;
+          await pollState();
+          setStatus(`Done (${done.result?.gpu_elapsed_s ?? "?"}s, seed ${done.result?.seed ?? "?"}).`, "ok");
+        } catch (err) {
+          setStatus(err.message, "err");
+        }
+      };
+
+      (async function boot() {
+        if (!token) {
+          lockUI();
+          return;
+        }
+        try {
+          await api("/api/nodes");
+          unlockUI();
+          await pollState();
+          if (macOnline) loadLoras();
+        } catch {
+          // lockUI called on 401
+        }
+        setInterval(pollState, 3000);
+      })();
+    </script>
   </body>
 </html>
