@@ -11,46 +11,44 @@
     <style>
       :root {
         --bg: #F2F2F7;
-        --bg-elevated: #FFFFFF;
-        --glass-bg: rgba(255, 255, 255, 0.72);
-        --glass-strong: rgba(255, 255, 255, 0.86);
-        --glass-border: rgba(255, 255, 255, 0.65);
-        --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
+        --surface: #FFFFFF;
+        --glass: rgba(255, 255, 255, 0.74);
+        --glass-border: rgba(255, 255, 255, 0.72);
+        --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
         --sep: rgba(60, 60, 67, 0.14);
         --fill: rgba(120, 120, 128, 0.12);
-        --fill-strong: rgba(120, 120, 128, 0.2);
+        --fill-strong: rgba(120, 120, 128, 0.22);
         --label: #000000;
-        --label-2: rgba(60, 60, 67, 0.64);
-        --label-3: rgba(60, 60, 67, 0.36);
+        --label-2: rgba(60, 60, 67, 0.62);
+        --label-3: rgba(60, 60, 67, 0.34);
         --blue: #007AFF;
         --green: #34C759;
         --orange: #FF9500;
         --red: #FF3B30;
-        --sheet-scrim: rgba(0, 0, 0, 0.32);
+        --scrim: rgba(0, 0, 0, 0.32);
         --spring: cubic-bezier(0.32, 0.72, 0, 1);
-        --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+        --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
         --mono: ui-monospace, "SF Mono", Menlo, monospace;
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
           --bg: #000000;
-          --bg-elevated: #1C1C1E;
-          --glass-bg: rgba(34, 34, 38, 0.68);
-          --glass-strong: rgba(44, 44, 48, 0.84);
+          --surface: #1C1C1E;
+          --glass: rgba(36, 36, 40, 0.72);
           --glass-border: rgba(255, 255, 255, 0.14);
-          --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.48), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+          --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
           --sep: rgba(84, 84, 88, 0.48);
           --fill: rgba(120, 120, 128, 0.24);
           --fill-strong: rgba(120, 120, 128, 0.36);
           --label: #FFFFFF;
-          --label-2: rgba(235, 235, 245, 0.64);
-          --label-3: rgba(235, 235, 245, 0.32);
+          --label-2: rgba(235, 235, 245, 0.62);
+          --label-3: rgba(235, 235, 245, 0.3);
           --blue: #0A84FF;
           --green: #30D158;
           --orange: #FF9F0A;
           --red: #FF453A;
-          --sheet-scrim: rgba(0, 0, 0, 0.56);
+          --scrim: rgba(0, 0, 0, 0.58);
         }
       }
 
@@ -75,101 +73,14 @@
       .hidden { display: none !important; }
       .tabular { font-variant-numeric: tabular-nums; }
 
-      /* ─── Liquid Glass Utility ─── */
       .glass {
-        background: var(--glass-bg);
-        -webkit-backdrop-filter: saturate(180%) blur(26px);
-        backdrop-filter: saturate(180%) blur(26px);
+        background: var(--glass);
+        -webkit-backdrop-filter: saturate(180%) blur(24px);
+        backdrop-filter: saturate(180%) blur(24px);
         border: 0.5px solid var(--glass-border);
         box-shadow: var(--glass-shadow);
       }
 
-      /* ─── Lock Screen ─── */
-      .lock-screen {
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background:
-          radial-gradient(600px 420px at 50% 20%, rgba(10, 132, 255, 0.14), transparent 70%),
-          var(--bg);
-      }
-
-      .lock-card {
-        width: 100%;
-        max-width: 340px;
-        border-radius: 28px;
-        padding: 28px 24px 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-      }
-
-      .lock-card.shake {
-        animation: ios-shake 0.36s var(--spring);
-      }
-
-      @keyframes ios-shake {
-        0%, 100% { transform: translateX(0); }
-        20% { transform: translateX(-8px); }
-        45% { transform: translateX(7px); }
-        70% { transform: translateX(-4px); }
-        88% { transform: translateX(3px); }
-      }
-
-      .lock-head {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-        text-align: center;
-      }
-
-      .app-glyph {
-        width: 52px;
-        height: 52px;
-        border-radius: 14px;
-        background: var(--blue);
-        color: #fff;
-        display: grid;
-        place-items: center;
-        box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
-      }
-
-      .lock-title {
-        font-size: 22px;
-        font-weight: 700;
-        letter-spacing: -0.025em;
-      }
-
-      .ios-input {
-        width: 100%;
-        height: 44px;
-        border-radius: 14px;
-        border: 0.5px solid var(--sep);
-        background: var(--fill);
-        color: var(--label);
-        font-family: inherit;
-        font-size: 16px;
-        padding: 0 14px;
-        outline: none;
-        transition: border-color 0.2s, background 0.2s;
-      }
-
-      .ios-input:focus {
-        border-color: var(--blue);
-        background: var(--bg-elevated);
-      }
-
-      .lock-err {
-        font-size: 13px;
-        color: var(--red);
-        text-align: center;
-        min-height: 18px;
-      }
-
-      /* ─── Buttons ─── */
       button {
         font-family: inherit;
         border: none;
@@ -180,88 +91,31 @@
         transition: transform 0.16s var(--spring), opacity 0.16s ease, background 0.16s ease;
       }
 
-      button:active:not(:disabled) {
-        transform: scale(0.96);
-      }
+      button:active:not(:disabled) { transform: scale(0.96); }
+      button:disabled { opacity: 0.36; cursor: not-allowed; }
 
-      button:disabled {
-        opacity: 0.38;
-        cursor: not-allowed;
-      }
-
-      .pill-btn-primary {
-        width: 100%;
-        height: 50px;
-        border-radius: 999px;
-        background: var(--blue);
-        color: #fff;
-        font-size: 16px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        box-shadow: 0 6px 20px rgba(0, 122, 255, 0.26);
-      }
-
-      .pill-btn-tinted {
-        height: 36px;
-        padding: 0 14px;
-        border-radius: 999px;
-        background: rgba(0, 122, 255, 0.14);
-        color: var(--blue);
-        font-size: 14px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-      }
-
-      .pill-btn-destructive {
-        height: 36px;
-        padding: 0 14px;
-        border-radius: 999px;
-        background: rgba(255, 59, 48, 0.14);
-        color: var(--red);
-        font-size: 14px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-      }
-
-      /* ─── Floating Dynamic Toast Pill ─── */
+      /* ─── Toast Pill ─── */
       .toast-wrap {
         position: fixed;
         top: calc(12px + env(safe-area-inset-top));
         left: 50%;
-        transform: translateX(-50%) translateY(-16px);
-        z-index: 90;
+        transform: translateX(-50%) translateY(-14px);
+        z-index: 95;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.24s var(--spring), transform 0.32s var(--spring);
+        transition: opacity 0.22s var(--spring), transform 0.3s var(--spring);
       }
-
-      .toast-wrap.show {
-        opacity: 1;
-        transform: translateX(-50%) translateY(0);
-      }
+      .toast-wrap.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
       .toast-pill {
         border-radius: 999px;
-        padding: 8px 16px;
+        padding: 7px 14px;
         font-size: 13px;
         font-weight: 500;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 7px;
         white-space: nowrap;
-        max-width: calc(100vw - 32px);
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
 
       .dot {
@@ -277,151 +131,223 @@
 
       @keyframes pulse {
         0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.45; transform: scale(0.82); }
+        50% { opacity: 0.42; transform: scale(0.8); }
       }
       .dot.pulse { animation: pulse 1.2s ease-in-out infinite; }
 
-      /* ─── App Shell & Navigation ─── */
-      .app-shell {
+      /* ─── Lock Screen ─── */
+      .lock-screen {
         min-height: 100dvh;
         display: flex;
-        flex-direction: column;
-        padding-top: env(safe-area-inset-top);
-        padding-bottom: calc(96px + env(safe-area-inset-bottom));
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
       }
 
-      .nav-header {
-        max-width: 980px;
+      .lock-card {
         width: 100%;
+        max-width: 320px;
+        border-radius: 28px;
+        padding: 28px 22px 22px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .lock-card.shake { animation: ios-shake 0.34s var(--spring); }
+      @keyframes ios-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-8px); }
+        55% { transform: translateX(7px); }
+        80% { transform: translateX(-4px); }
+      }
+
+      .glyph {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: var(--blue);
+        color: #fff;
+        display: grid;
+        place-items: center;
+      }
+
+      .ios-input {
+        width: 100%;
+        height: 44px;
+        border-radius: 14px;
+        border: 0.5px solid var(--sep);
+        background: var(--fill);
+        color: var(--label);
+        font-family: inherit;
+        font-size: 16px;
+        padding: 0 14px;
+        outline: none;
+        text-align: center;
+      }
+      .ios-input:focus { border-color: var(--blue); background: var(--surface); }
+
+      .btn-primary {
+        width: 100%;
+        height: 48px;
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 16px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      /* ─── Single-Screen Studio ─── */
+      .app {
+        min-height: 100dvh;
+        max-width: 980px;
         margin: 0 auto;
-        padding: 16px 20px 12px;
+        padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .topbar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        height: 40px;
       }
 
-      .large-title {
-        font-size: 32px;
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 20px;
         font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1.1;
+        letter-spacing: -0.025em;
       }
 
-      .status-capsule {
-        height: 32px;
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3.5px;
+        background: var(--blue);
+      }
+
+      .l4-pill {
+        height: 34px;
         padding: 0 12px;
         border-radius: 999px;
         font-size: 13px;
-        font-weight: 500;
-        color: var(--label);
+        font-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        white-space: nowrap;
       }
 
-      /* ─── Main Views ─── */
-      .container {
-        max-width: 980px;
-        width: 100%;
-        margin: 0 auto;
-        padding: 0 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-      }
-
-      .create-grid {
+      /* Main Layout */
+      .studio {
+        flex: 1;
         display: grid;
         grid-template-columns: 1fr;
-        gap: 20px;
+        gap: 16px;
+        align-items: start;
       }
 
-      /* ─── iOS Inset Grouped Section ─── */
-      .section-label {
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--label-2);
-        padding: 0 16px 8px;
-        letter-spacing: -0.005em;
-      }
-
-      .grouped-list {
-        background: var(--bg-elevated);
-        border-radius: 22px;
-        overflow: hidden;
-      }
-
-      .list-row {
-        min-height: 48px;
-        padding: 12px 16px;
+      /* Stage & Filmstrip */
+      .stage-col {
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        position: relative;
-      }
-
-      .list-row + .list-row::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 16px;
-        right: 0;
-        height: 0.5px;
-        background: var(--sep);
-      }
-
-      .list-row.tappable {
-        width: 100%;
-        text-align: left;
-      }
-
-      .list-row.tappable:active {
-        background: var(--fill);
-        transform: none;
-      }
-
-      .row-title {
-        font-size: 15px;
-        font-weight: 400;
-        color: var(--label);
-        white-space: nowrap;
-      }
-
-      .row-value {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--label-2);
-        font-size: 15px;
+        flex-direction: column;
+        gap: 10px;
         min-width: 0;
       }
 
-      .row-value-text {
+      .stage {
+        background: var(--surface);
+        border-radius: 24px;
+        min-height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 190px;
+        position: relative;
       }
 
-      .chevron {
+      .stage img {
+        width: 100%;
+        max-height: 58dvh;
+        object-fit: contain;
+        display: block;
+        cursor: zoom-in;
+      }
+
+      .stage-empty {
         color: var(--label-3);
-        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 40px 24px;
       }
 
-      /* Prompt Composer */
-      .prompt-box {
+      .stage-overlay-btn {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        color: var(--label);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .filmstrip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 0;
+        scrollbar-width: none;
+      }
+      .filmstrip::-webkit-scrollbar { display: none; }
+
+      .thumb {
+        width: 56px;
+        height: 56px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px solid transparent;
+        background: var(--surface);
+      }
+      .thumb.active { border-color: var(--blue); }
+      .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+      /* Composer */
+      .composer {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .prompt-card {
+        background: var(--surface);
+        border-radius: 22px;
         padding: 14px 16px 12px;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
 
-      .prompt-textarea {
+      .prompt-input {
         width: 100%;
-        min-height: 96px;
+        min-height: 88px;
         border: none;
         background: transparent;
         color: var(--label);
@@ -431,20 +357,18 @@
         resize: none;
         outline: none;
       }
+      .prompt-input::placeholder { color: var(--label-3); }
 
-      .prompt-textarea::placeholder {
-        color: var(--label-3);
-      }
-
-      .trigger-bar {
+      .prompt-foot {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
         padding-top: 8px;
         border-top: 0.5px solid var(--sep);
       }
 
-      .trigger-chip {
+      .chip {
         height: 28px;
         padding: 0 10px;
         border-radius: 999px;
@@ -455,72 +379,216 @@
         font-weight: 500;
       }
 
-      /* iOS Segmented Control */
+      .seed-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--label-3);
+        font-family: var(--mono);
+        font-size: 12px;
+        margin-left: auto;
+      }
+
+      .seed-inline input {
+        width: 78px;
+        border: none;
+        background: transparent;
+        color: var(--label-2);
+        font-family: var(--mono);
+        font-size: 12px;
+        text-align: right;
+        outline: none;
+      }
+
+      /* Compact Controls Strip */
+      .controls-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .lora-pill {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 12px;
+        background: var(--surface);
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      .lora-pill.active { color: var(--blue); }
+
+      .lora-pill-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 140px;
+      }
+
       .segmented {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         background: var(--fill);
         padding: 3px;
-        border-radius: 11px;
-        width: 224px;
-        position: relative;
+        border-radius: 12px;
+        flex: 1;
+        min-width: 196px;
       }
 
       .seg-btn {
         height: 30px;
-        border-radius: 8.5px;
-        font-size: 13px;
+        border-radius: 9px;
+        font-size: 12px;
         font-weight: 500;
-        color: var(--label);
-        position: relative;
-        z-index: 1;
+        color: var(--label-2);
       }
 
       .seg-btn.active {
-        background: var(--bg-elevated);
+        background: var(--surface);
+        color: var(--label);
         font-weight: 600;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
       }
 
-      /* iOS Stepper */
-      .stepper {
-        display: inline-flex;
+      .custom-size {
+        background: var(--surface);
+        border-radius: 14px;
+        padding: 8px 14px;
+        display: flex;
         align-items: center;
-        background: var(--fill);
-        border-radius: 10px;
-        height: 32px;
-        overflow: hidden;
+        justify-content: center;
+        gap: 10px;
+        font-family: var(--mono);
+        color: var(--label-3);
       }
 
-      .stepper button {
-        width: 36px;
+      .custom-size input {
+        width: 72px;
         height: 32px;
-        font-size: 18px;
-        font-weight: 500;
+        border-radius: 9px;
+        border: 0.5px solid var(--sep);
+        background: var(--fill);
+        color: var(--label);
+        font-family: var(--mono);
+        font-size: 14px;
+        text-align: center;
+        outline: none;
+      }
+
+      /* ─── Bottom Sheets ─── */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: var(--scrim);
+        z-index: 80;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease;
+      }
+      .backdrop.open { opacity: 1; pointer-events: auto; }
+
+      .sheet {
+        width: 100%;
+        max-width: 480px;
+        max-height: 76dvh;
+        background: var(--bg);
+        border-radius: 28px 28px 0 0;
+        padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transform: translateY(100%);
+        transition: transform 0.32s var(--spring);
+      }
+      .backdrop.open .sheet { transform: translateY(0); }
+
+      .grabber {
+        width: 36px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--label-3);
+        margin: 0 auto;
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 4px;
+      }
+
+      .sheet-title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .icon-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--fill);
+        color: var(--label);
         display: grid;
         place-items: center;
       }
 
-      .stepper-val {
-        min-width: 32px;
-        text-align: center;
-        font-size: 14px;
-        font-weight: 600;
+      .sheet-list {
+        background: var(--surface);
+        border-radius: 20px;
+        overflow: hidden;
       }
 
-      /* iOS Slider */
-      .slider-wrap {
+      .sheet-scroll {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .sheet-row {
+        width: 100%;
+        min-height: 48px;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: left;
+        position: relative;
+      }
+
+      .sheet-row + .sheet-row::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 16px;
+        right: 0;
+        height: 0.5px;
+        background: var(--sep);
+      }
+
+      .sheet-row:active:not(:disabled) { background: var(--fill); transform: none; }
+
+      .slider-row {
+        background: var(--surface);
+        border-radius: 16px;
+        padding: 10px 14px;
         display: flex;
         align-items: center;
         gap: 12px;
-        flex: 1;
-        max-width: 210px;
       }
 
       input[type="range"].ios-slider {
         -webkit-appearance: none;
         appearance: none;
-        width: 100%;
+        flex: 1;
         height: 4px;
         border-radius: 999px;
         background: var(--fill-strong);
@@ -533,202 +601,17 @@
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        background: #FFFFFF;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-        cursor: pointer;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
       }
 
-      .inline-num {
-        width: 112px;
-        text-align: right;
-        border: none;
-        background: transparent;
-        color: var(--label-2);
-        font-family: var(--mono);
-        font-size: 15px;
-        outline: none;
-      }
-
-      .inline-num:focus { color: var(--label); }
-
-      /* Preview Card */
-      .preview-card {
-        background: var(--bg-elevated);
-        border-radius: 24px;
-        overflow: hidden;
-        min-height: 280px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-      }
-
-      .preview-card img {
-        width: 100%;
-        max-height: 62vh;
-        object-fit: contain;
-        display: block;
-        cursor: zoom-in;
-      }
-
-      .preview-empty {
-        padding: 40px 24px;
-        text-align: center;
-        color: var(--label-2);
-        font-size: 14px;
-      }
-
-      .preview-caption {
-        padding: 12px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+      .sub {
         font-size: 12px;
         color: var(--label-2);
         font-family: var(--mono);
       }
 
-      /* ─── Gallery Grid (iOS Photos Style) ─── */
-      .photo-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 3px;
-        border-radius: 20px;
-        overflow: hidden;
-      }
-
-      .photo-cell {
-        aspect-ratio: 1;
-        background: var(--bg-elevated);
-        overflow: hidden;
-        position: relative;
-      }
-
-      .photo-cell img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }
-
-      /* ─── Floating Liquid Glass Tab Bar ─── */
-      .tabbar-wrap {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: calc(14px + env(safe-area-inset-bottom));
-        display: flex;
-        justify-content: center;
-        padding: 0 20px;
-        z-index: 60;
-        pointer-events: none;
-      }
-
-      .tabbar {
-        pointer-events: auto;
-        border-radius: 999px;
-        padding: 5px;
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 4px;
-        width: 100%;
-        max-width: 340px;
-      }
-
-      .tab-item {
-        height: 50px;
-        border-radius: 999px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
-        color: var(--label-2);
-        font-size: 10px;
-        font-weight: 600;
-      }
-
-      .tab-item.active {
-        background: var(--fill);
-        color: var(--blue);
-      }
-
-      /* ─── iOS Bottom Sheet (LoRA Picker & Action Sheet) ─── */
-      .sheet-backdrop {
-        position: fixed;
-        inset: 0;
-        background: var(--sheet-scrim);
-        z-index: 80;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.24s ease;
-      }
-
-      .sheet-backdrop.open {
-        opacity: 1;
-        pointer-events: auto;
-      }
-
-      .sheet {
-        width: 100%;
-        max-width: 520px;
-        max-height: 78dvh;
-        background: var(--bg);
-        border-radius: 28px 28px 0 0;
-        padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        transform: translateY(100%);
-        transition: transform 0.34s var(--spring);
-      }
-
-      .sheet-backdrop.open .sheet {
-        transform: translateY(0);
-      }
-
-      .sheet-grabber {
-        width: 36px;
-        height: 5px;
-        border-radius: 999px;
-        background: var(--label-3);
-        margin: 0 auto 2px;
-      }
-
-      .sheet-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 4px;
-      }
-
-      .sheet-title {
-        font-size: 17px;
-        font-weight: 600;
-      }
-
-      .sheet-body {
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      .lora-sub {
-        font-size: 12px;
-        color: var(--label-2);
-        font-family: var(--mono);
-      }
-
-      .check-mark {
-        color: var(--blue);
-        font-weight: 700;
-        font-size: 16px;
-      }
-
-      /* ─── Full-Screen Photo Lightbox ─── */
+      /* ─── Full-Screen Lightbox ─── */
       .lightbox {
         position: fixed;
         inset: 0;
@@ -740,14 +623,13 @@
         padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
       }
 
-      .lightbox-bar {
+      .lb-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
       }
 
-      .lightbox-btn {
+      .lb-pill {
         height: 36px;
         padding: 0 14px;
         border-radius: 999px;
@@ -762,7 +644,7 @@
         align-items: center;
       }
 
-      .lightbox-stage {
+      .lb-stage {
         flex: 1;
         min-height: 0;
         display: flex;
@@ -771,277 +653,193 @@
         padding: 12px 0;
       }
 
-      .lightbox-stage img {
+      .lb-stage img {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;
         border-radius: 12px;
       }
 
-      .lightbox-meta {
-        color: rgba(255, 255, 255, 0.78);
-        font-size: 13px;
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-
-      .lightbox-meta code {
-        font-family: var(--mono);
+      .lb-meta {
+        color: rgba(255, 255, 255, 0.68);
         font-size: 12px;
-        color: rgba(255, 255, 255, 0.56);
+        font-family: var(--mono);
+        text-align: center;
       }
 
-      /* ─── Desktop Adaptation ─── */
-      @media (min-width: 860px) {
-        .create-grid {
-          grid-template-columns: 400px 1fr;
-          align-items: start;
+      @media (min-width: 820px) {
+        .studio {
+          grid-template-columns: 380px 1fr;
+          gap: 24px;
         }
-        .photo-grid {
-          grid-template-columns: repeat(4, 1fr);
-          gap: 6px;
-        }
-        .sheet {
-          border-radius: 28px;
-          margin-bottom: 24px;
-        }
+        .composer { order: 1; }
+        .stage-col { order: 2; }
+        .stage { min-height: 460px; }
+        .stage img { max-height: 74dvh; }
+        .sheet { border-radius: 28px; margin-bottom: 24px; }
       }
     </style>
   </head>
   <body>
-    <!-- Dynamic Floating Toast -->
+    <!-- Toast -->
     <div id="toastWrap" class="toast-wrap">
-      <div id="toastPill" class="toast-pill glass">
+      <div class="toast-pill glass">
         <span id="toastDot" class="dot"></span>
         <span id="toastText"></span>
       </div>
     </div>
 
-    <!-- iOS Lock Screen -->
+    <!-- Lock -->
     <div id="lockScreen" class="lock-screen">
       <form id="lockForm" class="lock-card glass">
-        <div class="lock-head">
-          <div class="app-glyph" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-            </svg>
-          </div>
-          <div class="lock-title">Z-Image</div>
+        <div class="glyph" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
         </div>
-        <input id="tokenInput" class="ios-input" type="password" placeholder="API Token" autocomplete="off" required />
-        <div id="lockError" class="lock-err"></div>
-        <button type="submit" class="pill-btn-primary">Unlock</button>
+        <input id="tokenInput" class="ios-input" type="password" placeholder="Token" autocomplete="off" required />
+        <button type="submit" class="btn-primary">Unlock</button>
       </form>
     </div>
 
-    <!-- Main iOS App Shell -->
-    <div id="appShell" class="app-shell hidden">
-      <header class="nav-header">
-        <h1 id="pageTitle" class="large-title">Create</h1>
-        <button id="statusCapsule" type="button" class="status-capsule glass">
-          <span id="statusDot" class="dot"></span>
-          <span id="statusLabel">L4 Offline</span>
+    <!-- Single-Screen App -->
+    <div id="appShell" class="app hidden">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span>Z-Image</span>
+        </div>
+        <button id="l4Pill" type="button" class="l4-pill glass" aria-label="GPU control">
+          <span id="l4Dot" class="dot"></span>
+          <span id="l4Text">L4</span>
         </button>
       </header>
 
-      <main class="container">
-        <!-- TAB 1: CREATE -->
-        <section id="viewCreate" class="create-grid">
-          <form id="genForm" style="display: flex; flex-direction: column; gap: 18px">
-            <div>
-              <div class="section-label">Prompt</div>
-              <div class="grouped-list">
-                <div class="prompt-box">
-                  <textarea id="promptInput" class="prompt-textarea" placeholder="Describe what you want to create..." required></textarea>
-                  <div id="triggerBar" class="trigger-bar hidden">
-                    <button id="triggerChip" type="button" class="trigger-chip"></button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div class="section-label">Model &amp; LoRA</div>
-              <div class="grouped-list">
-                <button id="openLoraBtn" type="button" class="list-row tappable">
-                  <span class="row-title">LoRA</span>
-                  <span class="row-value">
-                    <span id="loraValueText" class="row-value-text">None</span>
-                    <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                  </span>
-                </button>
-                <div class="list-row">
-                  <span class="row-title">Strength</span>
-                  <div class="slider-wrap">
-                    <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
-                    <span id="scaleVal" class="tabular" style="min-width: 34px; text-align: right; color: var(--label-2)">0.80</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div class="section-label">Parameters</div>
-              <div class="grouped-list">
-                <div class="list-row">
-                  <span class="row-title">Aspect</span>
-                  <div class="segmented" role="radiogroup" aria-label="Aspect ratio">
-                    <button type="button" class="seg-btn active" data-size="768x1344">9:16</button>
-                    <button type="button" class="seg-btn" data-size="1024x1024">1:1</button>
-                    <button type="button" class="seg-btn" data-size="1344x768">16:9</button>
-                    <button type="button" class="seg-btn" data-size="custom">Custom</button>
-                  </div>
-                </div>
-                <div id="customSizeRow" class="list-row hidden">
-                  <span class="row-title">Size (px)</span>
-                  <div style="display: inline-flex; align-items: center; gap: 6px">
-                    <input id="customW" class="inline-num tabular" style="width: 64px" type="number" min="256" max="2048" step="16" value="768" aria-label="Width" />
-                    <span style="color: var(--label-3)">×</span>
-                    <input id="customH" class="inline-num tabular" style="width: 64px" type="number" min="256" max="2048" step="16" value="1344" aria-label="Height" />
-                  </div>
-                </div>
-                <div class="list-row">
-                  <span class="row-title">Seed</span>
-                  <input id="seedInput" class="inline-num tabular" type="number" placeholder="Random" />
-                </div>
-              </div>
-            </div>
-
-            <button id="genBtn" type="submit" class="pill-btn-primary">Generate</button>
-          </form>
-
-          <div style="display: flex; flex-direction: column; gap: 10px">
-            <div class="section-label">Latest</div>
-            <div id="previewCard" class="preview-card">
-              <div class="preview-empty">Ready on Colab L4.</div>
-            </div>
-            <div id="previewCaption" class="preview-caption hidden">
-              <span id="previewMeta"></span>
-              <a id="previewDownload" style="color: var(--blue); text-decoration: none; font-weight: 600" target="_blank" rel="noopener noreferrer">Save</a>
+      <main class="studio">
+        <!-- Stage + Filmstrip -->
+        <section class="stage-col">
+          <div id="stage" class="stage">
+            <div class="stage-empty">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+              </svg>
             </div>
           </div>
+          <div id="filmstrip" class="filmstrip hidden"></div>
         </section>
 
-        <!-- TAB 2: GALLERY -->
-        <section id="viewGallery" class="hidden" style="display: flex; flex-direction: column; gap: 14px">
-          <div id="galleryEmpty" class="grouped-list">
-            <div class="preview-empty">No generated images yet.</div>
-          </div>
-          <div id="photoGrid" class="photo-grid hidden"></div>
-        </section>
-
-        <!-- TAB 3: RUNTIME -->
-        <section id="viewRuntime" class="hidden" style="display: flex; flex-direction: column; gap: 20px; max-width: 560px">
-          <div>
-            <div class="section-label">Colab GPU</div>
-            <div class="grouped-list">
-              <div class="list-row">
-                <span class="row-title">Status</span>
-                <span id="rtColabStatus" class="row-value">Offline</span>
-              </div>
-              <div class="list-row">
-                <span class="row-title">Accelerator</span>
-                <span id="rtGpuName" class="row-value tabular">—</span>
-              </div>
-              <div class="list-row">
-                <span class="row-title">Power</span>
-                <div style="display: flex; gap: 8px">
-                  <button id="startL4Btn" type="button" class="pill-btn-tinted">Start L4</button>
-                  <button id="stopL4Btn" type="button" class="pill-btn-destructive">Stop L4</button>
-                </div>
-              </div>
+        <!-- Composer -->
+        <form id="genForm" class="composer">
+          <div class="prompt-card">
+            <textarea id="promptInput" class="prompt-input" placeholder="Prompt..." required></textarea>
+            <div class="prompt-foot">
+              <button id="triggerChip" type="button" class="chip hidden"></button>
+              <label class="seed-inline">
+                <span>#</span>
+                <input id="seedInput" class="tabular" type="number" placeholder="seed" />
+              </label>
             </div>
           </div>
 
-          <div>
-            <div class="section-label">Controller</div>
-            <div class="grouped-list">
-              <div class="list-row">
-                <span class="row-title">Mac Switch</span>
-                <span id="rtMacStatus" class="row-value">Offline</span>
-              </div>
-              <button id="lockBtn" type="button" class="list-row tappable">
-                <span class="row-title" style="color: var(--red)">Lock Console</span>
-                <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-              </button>
+          <div class="controls-bar">
+            <button id="loraBtn" type="button" class="lora-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+              <span id="loraBtnText" class="lora-pill-name">LoRA</span>
+            </button>
+
+            <div class="segmented" role="radiogroup" aria-label="Aspect">
+              <button type="button" class="seg-btn active" data-size="768x1344">9:16</button>
+              <button type="button" class="seg-btn" data-size="1024x1024">1:1</button>
+              <button type="button" class="seg-btn" data-size="1344x768">16:9</button>
+              <button type="button" class="seg-btn" data-size="custom">⋯</button>
             </div>
           </div>
-        </section>
+
+          <div id="customSizeRow" class="custom-size hidden">
+            <input id="customW" class="tabular" type="number" min="256" max="2048" step="16" value="768" aria-label="Width" />
+            <span>×</span>
+            <input id="customH" class="tabular" type="number" min="256" max="2048" step="16" value="1344" aria-label="Height" />
+          </div>
+
+          <button id="genBtn" type="submit" class="btn-primary">Generate</button>
+        </form>
       </main>
-
-      <!-- Floating Liquid Glass Bottom Tab Bar -->
-      <nav class="tabbar-wrap" aria-label="Main navigation">
-        <div class="tabbar glass">
-          <button type="button" class="tab-item active" data-tab="create">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-            </svg>
-            <span>Create</span>
-          </button>
-          <button type="button" class="tab-item" data-tab="gallery">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <path d="M21 15l-5-5L5 21" />
-            </svg>
-            <span>Gallery</span>
-          </button>
-          <button type="button" class="tab-item" data-tab="runtime">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="3" />
-              <rect x="9" y="9" width="6" height="6" rx="1" />
-              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" />
-            </svg>
-            <span>Runtime</span>
-          </button>
-        </div>
-      </nav>
     </div>
 
-    <!-- iOS Bottom Sheet: LoRA Picker -->
-    <div id="loraSheetBackdrop" class="sheet-backdrop">
-      <div class="sheet" role="dialog" aria-label="Select LoRA">
-        <div class="sheet-grabber"></div>
+    <!-- Bottom Sheet: LoRA + Strength -->
+    <div id="loraBackdrop" class="backdrop">
+      <div class="sheet" role="dialog" aria-label="LoRA">
+        <div class="grabber"></div>
         <div class="sheet-head">
-          <span class="sheet-title">Google Drive LoRA</span>
-          <button id="refreshLorasBtn" type="button" class="pill-btn-tinted" style="height: 30px; font-size: 13px">Refresh</button>
+          <span class="sheet-title">LoRA</span>
+          <button id="refreshLorasBtn" type="button" class="icon-btn" aria-label="Refresh">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
         </div>
-        <div class="sheet-body">
-          <div id="loraList" class="grouped-list"></div>
+        <div class="slider-row">
+          <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" aria-label="LoRA strength" />
+          <span id="scaleVal" class="sub tabular" style="min-width: 34px; text-align: right">0.80</span>
+        </div>
+        <div class="sheet-scroll">
+          <div id="loraList" class="sheet-list"></div>
         </div>
       </div>
     </div>
 
-    <!-- Full-Screen Photo Lightbox -->
+    <!-- Bottom Sheet: L4 Power & Lock -->
+    <div id="powerBackdrop" class="backdrop">
+      <div class="sheet" role="dialog" aria-label="GPU Control">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <span id="powerTitle" class="sheet-title">L4</span>
+          <span id="powerSub" class="sub">Offline</span>
+        </div>
+        <div class="sheet-list">
+          <button id="startL4Btn" type="button" class="sheet-row" style="color: var(--blue); font-weight: 600">
+            <span>Start L4</span>
+          </button>
+          <button id="stopL4Btn" type="button" class="sheet-row" style="color: var(--red); font-weight: 600">
+            <span>Stop L4</span>
+          </button>
+          <button id="lockBtn" type="button" class="sheet-row" style="color: var(--label-2)">
+            <span>Lock</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Screen Lightbox -->
     <div id="lightbox" class="lightbox hidden">
-      <div class="lightbox-bar">
-        <button id="lbClose" type="button" class="lightbox-btn">Done</button>
-        <a id="lbDownload" class="lightbox-btn" target="_blank" rel="noopener noreferrer">Save PNG</a>
+      <div class="lb-bar">
+        <button id="lbClose" type="button" class="lb-pill">✕</button>
+        <a id="lbDownload" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a>
       </div>
-      <div class="lightbox-stage">
-        <img id="lbImg" alt="Generated image" />
+      <div class="lb-stage">
+        <img id="lbImg" alt="" />
       </div>
-      <div class="lightbox-meta">
-        <div id="lbPrompt"></div>
-        <code id="lbTags"></code>
-      </div>
+      <div id="lbMeta" class="lb-meta"></div>
     </div>
 
     <script>
       const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
+      const STEPS = 9;
 
       let token = localStorage.getItem(TOKEN_KEY) || "";
-      let activeTab = "create";
       let selectedSize = "768x1344";
-      const steps = 9;
       let selectedLora = "";
       let loras = [];
       let colabOnline = false;
       let macOnline = false;
-      let galleryItems = [];
+      let gallery = [];
+      let activeId = null;
       let busy = false;
       let lorasLoaded = false;
       let lorasLoading = false;
@@ -1049,48 +847,33 @@
 
       const $ = (id) => document.getElementById(id);
 
-      function showToast(msg, state = "", sticky = false) {
+      function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
         $("toastText").textContent = msg;
         $("toastDot").className = `dot ${state}`.trim();
         $("toastWrap").classList.add("show");
         if (!sticky) {
-          toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2600);
+          toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2200);
         }
       }
 
-      function hideToast() {
-        clearTimeout(toastTimer);
-        $("toastWrap").classList.remove("show");
-      }
-
-      function headers(extra = {}) {
-        const h = { ...extra };
-        if (token) h["Authorization"] = `Bearer ${token}`;
-        return h;
-      }
-
       async function api(path, opts = {}) {
-        const res = await fetch(`${HUB}${path}`, {
-          ...opts,
-          headers: headers(opts.headers || {}),
-        });
+        const h = { ...(opts.headers || {}) };
+        if (token) h["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(`${HUB}${path}`, { ...opts, headers: h });
         if (res.status === 401) {
-          lockUI("Invalid API Token", true);
+          lockUI(true);
           throw new Error("Unauthorized");
         }
         if (!res.ok) {
           let msg = `HTTP ${res.status}`;
-          try {
-            const j = await res.json();
-            msg = j.error || msg;
-          } catch {}
+          try { msg = (await res.json()).error || msg; } catch {}
           throw new Error(msg);
         }
         return res.json();
       }
 
-      function imageUrl(path) {
+      function imgUrl(path) {
         return `${HUB}${path}?token=${encodeURIComponent(token)}`;
       }
 
@@ -1102,20 +885,20 @@
         $("stopL4Btn").disabled = v || !macOnline;
       }
 
-      function lockUI(errMsg = "", shake = false) {
+      function lockUI(shake = false) {
         token = "";
         lorasLoaded = false;
         lorasLoading = false;
         localStorage.removeItem(TOKEN_KEY);
+        $("powerBackdrop").classList.remove("open");
         $("appShell").classList.add("hidden");
         $("lockScreen").classList.remove("hidden");
-        $("lockError").textContent = errMsg;
         $("tokenInput").value = "";
         if (shake) {
-          const card = $("lockForm");
-          card.classList.remove("shake");
-          void card.offsetWidth;
-          card.classList.add("shake");
+          const c = $("lockForm");
+          c.classList.remove("shake");
+          void c.offsetWidth;
+          c.classList.add("shake");
         }
         $("tokenInput").focus();
       }
@@ -1123,145 +906,115 @@
       function unlockUI() {
         $("lockScreen").classList.add("hidden");
         $("appShell").classList.remove("hidden");
-        $("lockError").textContent = "";
       }
 
-      function switchTab(tab) {
-        activeTab = tab;
-        const titles = { create: "Create", gallery: "Gallery", runtime: "Runtime" };
-        $("pageTitle").textContent = titles[tab];
-        $("viewCreate").classList.toggle("hidden", tab !== "create");
-        $("viewGallery").classList.toggle("hidden", tab !== "gallery");
-        $("viewRuntime").classList.toggle("hidden", tab !== "runtime");
-        document.querySelectorAll(".tab-item").forEach((el) => {
-          el.classList.toggle("active", el.dataset.tab === tab);
-        });
-      }
-
-      function openLoraSheet() {
-        renderLoraSheet();
-        $("loraSheetBackdrop").classList.add("open");
-      }
-
-      function closeLoraSheet() {
-        $("loraSheetBackdrop").classList.remove("open");
-      }
-
-      function updateSelectedLoraUI() {
+      function updateLoraUI() {
         const cur = loras.find((l) => l.gdrive_uri === selectedLora);
-        $("loraValueText").textContent = cur ? cur.name.replace(/\.safetensors$/, "") : "None";
+        const btn = $("loraBtn");
+        btn.classList.toggle("active", Boolean(cur));
+        $("loraBtnText").textContent = cur ? cur.name.replace(/\.safetensors$/, "") : "LoRA";
+        const chip = $("triggerChip");
         if (cur && cur.trigger_word) {
-          $("triggerChip").textContent = `+ ${cur.trigger_word}`;
-          $("triggerBar").classList.remove("hidden");
+          chip.textContent = `+ ${cur.trigger_word}`;
+          chip.classList.remove("hidden");
         } else {
-          $("triggerBar").classList.add("hidden");
+          chip.classList.add("hidden");
         }
       }
 
       function renderLoraSheet() {
         const list = $("loraList");
         list.innerHTML = "";
-        const items = [{ gdrive_uri: "", name: "None (Base Z-Image-Turbo)", size_mb: null, trigger_word: "" }, ...loras];
-        for (const item of items) {
+        const rows = [{ gdrive_uri: "", name: "Base", size_mb: null, trigger_word: "" }, ...loras];
+        for (const item of rows) {
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "list-row tappable";
+          btn.className = "sheet-row";
           const checked = item.gdrive_uri === selectedLora;
-          const sub = [
-            item.size_mb ? `${item.size_mb} MB` : "",
-            item.trigger_word ? `trigger: ${item.trigger_word}` : "",
-          ].filter(Boolean).join(" · ");
+          const meta = [item.size_mb ? `${item.size_mb} MB` : "", item.trigger_word || ""].filter(Boolean).join(" · ");
           btn.innerHTML = `
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-              <span class="row-title" style="overflow:hidden;text-overflow:ellipsis">${item.name}</span>
-              ${sub ? `<span class="lora-sub">${sub}</span>` : ""}
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.name.replace(/\.safetensors$/, "")}</span>
+              ${meta ? `<span class="sub">${meta}</span>` : ""}
             </div>
-            ${checked ? `<span class="check-mark">✓</span>` : ""}
+            ${checked ? `<span style="color:var(--blue);font-weight:700">✓</span>` : ""}
           `;
           btn.onclick = () => {
             selectedLora = item.gdrive_uri;
-            updateSelectedLoraUI();
-            closeLoraSheet();
+            updateLoraUI();
+            $("loraBackdrop").classList.remove("open");
           };
           list.appendChild(btn);
         }
       }
 
       function openLightbox(item) {
-        const url = imageUrl(item.image_path);
+        const url = imgUrl(item.image_path);
         $("lbImg").src = url;
         $("lbDownload").href = url;
-        $("lbPrompt").textContent = item.prompt || "";
-        const tags = [
+        $("lbMeta").textContent = [
           item.width && item.height ? `${item.width}×${item.height}` : "",
-          item.seed != null ? `seed ${item.seed}` : "",
+          item.seed != null ? `#${item.seed}` : "",
           item.gpu_elapsed_s != null ? `${item.gpu_elapsed_s}s` : "",
-          item.lora ? item.lora.split("/").pop() : "",
-        ].filter(Boolean);
-        $("lbTags").textContent = tags.join(" · ");
+        ].filter(Boolean).join(" · ");
         $("lightbox").classList.remove("hidden");
       }
 
-      function renderGallery() {
-        const latest = galleryItems[0];
-        if (!latest || !latest.image_path) {
-          $("previewCard").innerHTML = `<div class="preview-empty">${colabOnline ? "Ready on Colab L4." : "Start Colab L4 in Runtime to generate."}</div>`;
-          $("previewCaption").classList.add("hidden");
-          $("galleryEmpty").classList.remove("hidden");
-          $("photoGrid").classList.add("hidden");
+      function renderStage() {
+        const active = gallery.find((x) => x.id === activeId) || gallery[0];
+        const stage = $("stage");
+        if (!active || !active.image_path) {
+          stage.innerHTML = `<div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div>`;
+          $("filmstrip").classList.add("hidden");
           return;
         }
+        activeId = active.id;
+        const url = imgUrl(active.image_path);
+        stage.innerHTML = `
+          <img src="${url}" alt="" />
+          <a class="stage-overlay-btn glass" href="${url}" target="_blank" rel="noopener noreferrer">Save</a>
+        `;
+        stage.querySelector("img").onclick = () => openLightbox(active);
 
-        const latestUrl = imageUrl(latest.image_path);
-        $("previewCard").innerHTML = `<img src="${latestUrl}" alt="Latest generated image" />`;
-        $("previewCard").querySelector("img").onclick = () => openLightbox(latest);
-        $("previewDownload").href = latestUrl;
-        const meta = [
-          latest.width && latest.height ? `${latest.width}×${latest.height}` : "",
-          latest.seed != null ? `seed ${latest.seed}` : "",
-          latest.gpu_elapsed_s != null ? `${latest.gpu_elapsed_s}s` : "",
-        ].filter(Boolean).join(" · ");
-        $("previewMeta").textContent = meta;
-        $("previewCaption").classList.remove("hidden");
-
-        $("galleryEmpty").classList.add("hidden");
-        const grid = $("photoGrid");
-        grid.innerHTML = "";
-        for (const item of galleryItems) {
-          const cell = document.createElement("button");
-          cell.type = "button";
-          cell.className = "photo-cell";
-          cell.innerHTML = `<img src="${imageUrl(item.image_path)}" alt="" loading="lazy" />`;
-          cell.onclick = () => openLightbox(item);
-          grid.appendChild(cell);
+        const strip = $("filmstrip");
+        if (gallery.length > 1) {
+          strip.innerHTML = "";
+          for (const item of gallery) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = `thumb ${item.id === activeId ? "active" : ""}`;
+            b.innerHTML = `<img src="${imgUrl(item.image_path)}" alt="" loading="lazy" />`;
+            b.onclick = () => { activeId = item.id; renderStage(); };
+            strip.appendChild(b);
+          }
+          strip.classList.remove("hidden");
+        } else {
+          strip.classList.add("hidden");
         }
-        grid.classList.remove("hidden");
       }
 
-      async function waitForJob(jobId, onTick) {
+      async function waitForJob(jobId, label) {
         const t0 = Date.now();
         while (true) {
           const { job } = await api(`/api/jobs/${jobId}`);
-          const sec = Math.floor((Date.now() - t0) / 1000);
-          if (onTick) onTick(job, sec);
+          toast(`${label} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
           if (job.status === "completed") return job;
-          if (job.status === "failed") throw new Error(job.error || "Job failed");
+          if (job.status === "failed") throw new Error(job.error || "Failed");
           await new Promise((r) => setTimeout(r, 1500));
         }
       }
 
       async function dispatchMac(type, payload, label) {
+        $("powerBackdrop").classList.remove("open");
         setBusy(true);
         try {
-          showToast(`${label}…`, "warn pulse", true);
+          toast(`${label}…`, "warn pulse", true);
           const { job } = await api("/api/jobs", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ type, target_capability: "zimage", payload }),
           });
-          return await waitForJob(job.id, (j, sec) => {
-            showToast(`${label} · ${sec}s`, "warn pulse", true);
-          });
+          return await waitForJob(job.id, label);
         } finally {
           setBusy(false);
         }
@@ -1271,16 +1024,14 @@
         if (!colabOnline || lorasLoading) return;
         lorasLoading = true;
         setBusy(true);
-        showToast("Syncing Drive LoRAs…", "warn pulse", true);
         try {
           const data = await api("/api/colab/loras");
           loras = data.loras || [];
           lorasLoaded = true;
-          updateSelectedLoraUI();
+          updateLoraUI();
           renderLoraSheet();
-          showToast(`${loras.length} LoRA(s) ready`, "ok");
         } catch (err) {
-          showToast(err.message, "err");
+          toast(err.message, "err");
         } finally {
           lorasLoading = false;
           setBusy(false);
@@ -1292,9 +1043,9 @@
         try {
           const data = await api("/api/colab/history");
           const items = data.items || [];
-          if (items.length !== galleryItems.length || items[0]?.id !== galleryItems[0]?.id) {
-            galleryItems = items;
-            renderGallery();
+          if (items.length !== gallery.length || items[0]?.id !== gallery[0]?.id) {
+            gallery = items;
+            renderStage();
           }
         } catch {}
       }
@@ -1302,29 +1053,22 @@
       async function pollState() {
         if (!token) return;
         try {
-          const [tunnel, { nodes }] = await Promise.all([
-            api("/api/tunnel"),
-            api("/api/nodes"),
-          ]);
+          const [tunnel, { nodes }] = await Promise.all([api("/api/tunnel"), api("/api/nodes")]);
           const wasOnline = colabOnline;
           colabOnline = Boolean(tunnel.online);
           macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
 
-          const dot = $("statusDot");
-          const lbl = $("statusLabel");
+          const dot = $("l4Dot");
           if (colabOnline) {
             const loaded = tunnel.meta?.model_loaded;
             dot.className = loaded ? "dot ok" : "dot warn pulse";
-            lbl.textContent = loaded ? "L4 Ready" : "L4 Loading";
-            $("rtColabStatus").textContent = loaded ? "Ready" : "Loading Model";
-            $("rtGpuName").textContent = tunnel.meta?.gpu || "NVIDIA L4";
+            $("powerTitle").textContent = tunnel.meta?.gpu || "NVIDIA L4";
+            $("powerSub").textContent = loaded ? "Ready" : "Loading";
           } else {
             dot.className = "dot err";
-            lbl.textContent = "L4 Offline";
-            $("rtColabStatus").textContent = "Offline";
-            $("rtGpuName").textContent = "—";
+            $("powerTitle").textContent = "L4";
+            $("powerSub").textContent = "Offline";
           }
-          $("rtMacStatus").textContent = macOnline ? "Online" : "Offline";
 
           if (!busy) setBusy(false);
           if (colabOnline && !lorasLoaded && !lorasLoading && !busy) {
@@ -1332,13 +1076,10 @@
             loadHistory();
           } else if (colabOnline && !wasOnline) {
             loadHistory();
-          } else if (!colabOnline && galleryItems.length === 0) {
-            renderGallery();
           }
         } catch {}
       }
 
-      // Events
       $("lockForm").onsubmit = async (e) => {
         e.preventDefault();
         token = $("tokenInput").value.trim();
@@ -1351,20 +1092,21 @@
         } catch {}
       };
 
-      document.querySelectorAll(".tab-item").forEach((btn) => {
-        btn.onclick = () => switchTab(btn.dataset.tab);
-      });
-
-      $("statusCapsule").onclick = () => switchTab("runtime");
-      $("openLoraBtn").onclick = openLoraSheet;
-      $("loraSheetBackdrop").onclick = (e) => {
-        if (e.target === $("loraSheetBackdrop")) closeLoraSheet();
+      $("l4Pill").onclick = () => $("powerBackdrop").classList.add("open");
+      $("powerBackdrop").onclick = (e) => {
+        if (e.target === $("powerBackdrop")) $("powerBackdrop").classList.remove("open");
       };
+
+      $("loraBtn").onclick = () => {
+        renderLoraSheet();
+        $("loraBackdrop").classList.add("open");
+      };
+      $("loraBackdrop").onclick = (e) => {
+        if (e.target === $("loraBackdrop")) $("loraBackdrop").classList.remove("open");
+      };
+
       $("refreshLorasBtn").onclick = loadLoras;
-
-      $("scaleRange").oninput = () => {
-        $("scaleVal").textContent = Number($("scaleRange").value).toFixed(2);
-      };
+      $("scaleRange").oninput = () => { $("scaleVal").textContent = Number($("scaleRange").value).toFixed(2); };
 
       document.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.onclick = () => {
@@ -1386,7 +1128,7 @@
 
       $("lbClose").onclick = () => $("lightbox").classList.add("hidden");
       $("lightbox").onclick = (e) => {
-        if (e.target === $("lightbox") || e.target.classList.contains("lightbox-stage")) {
+        if (e.target === $("lightbox") || e.target.classList.contains("lb-stage")) {
           $("lightbox").classList.add("hidden");
         }
       };
@@ -1397,22 +1139,21 @@
         try {
           await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting L4");
           await pollState();
-          showToast("Colab L4 online", "ok");
+          toast("L4 Ready", "ok");
         } catch (err) {
-          showToast(err.message, "err");
+          toast(err.message, "err");
         }
       };
 
       $("stopL4Btn").onclick = async () => {
-        if (!window.confirm("Stop Colab L4 GPU session?")) return;
         try {
           await dispatchMac("zimage_stop", { session: "zimage" }, "Stopping L4");
           colabOnline = false;
           lorasLoaded = false;
           await pollState();
-          showToast("Colab L4 released", "ok");
+          toast("L4 Stopped", "ok");
         } catch (err) {
-          showToast(err.message, "err");
+          toast(err.message, "err");
         }
       };
 
@@ -1420,6 +1161,7 @@
         e.preventDefault();
         const prompt = $("promptInput").value.trim();
         if (!prompt || !colabOnline) return;
+
         let width, height;
         if (selectedSize === "custom") {
           const snap = (v, fb) => Math.max(256, Math.min(2048, Math.round((Number(v) || fb) / 16) * 16));
@@ -1430,14 +1172,15 @@
         } else {
           [width, height] = selectedSize.split("x").map(Number);
         }
+
         const seedRaw = $("seedInput").value.trim();
         const lora_scale = Number($("scaleRange").value);
 
         setBusy(true);
         const t0 = Date.now();
-        showToast("Generating · 0s", "warn pulse", true);
+        $("genBtn").textContent = "0s";
         const ticker = setInterval(() => {
-          showToast(`Generating · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
+          $("genBtn").textContent = `${Math.floor((Date.now() - t0) / 1000)}s`;
         }, 500);
         try {
           const item = await api("/api/colab/generate", {
@@ -1447,19 +1190,21 @@
               prompt,
               width,
               height,
-              steps,
+              steps: STEPS,
               seed: seedRaw ? Number(seedRaw) : null,
               lora: selectedLora || null,
               lora_scale,
             }),
           });
-          galleryItems = [item, ...galleryItems.filter((x) => x.id !== item.id)];
-          renderGallery();
-          showToast(`Done in ${item.gpu_elapsed_s}s`, "ok");
+          activeId = item.id;
+          gallery = [item, ...gallery.filter((x) => x.id !== item.id)];
+          renderStage();
+          toast(`${item.gpu_elapsed_s}s`, "ok");
         } catch (err) {
-          showToast(err.message, "err");
+          toast(err.message, "err");
         } finally {
           clearInterval(ticker);
+          $("genBtn").textContent = "Generate";
           setBusy(false);
         }
       };
