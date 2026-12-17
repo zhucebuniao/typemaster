@@ -74,6 +74,13 @@ function normalizeUrl(base: string): string {
   return base.trim().replace(/\/+$/, "");
 }
 
+export class AuthError extends Error {
+  constructor() {
+    super("Unauthorized");
+    this.name = "AuthError";
+  }
+}
+
 export async function checkHealth(cfg: HubConfig): Promise<{ ok: boolean; auth_required: boolean }> {
   const res = await fetch(`${normalizeUrl(cfg.url)}/api/health`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -84,6 +91,7 @@ export async function fetchNodes(cfg: HubConfig): Promise<HubNode[]> {
   const res = await fetch(`${normalizeUrl(cfg.url)}/api/nodes`, {
     headers: buildHeaders(cfg.token),
   });
+  if (res.status === 401) throw new AuthError();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { nodes: HubNode[] };
   return data.nodes;
@@ -93,6 +101,7 @@ export async function fetchJobs(cfg: HubConfig): Promise<HubJob[]> {
   const res = await fetch(`${normalizeUrl(cfg.url)}/api/jobs`, {
     headers: buildHeaders(cfg.token),
   });
+  if (res.status === 401) throw new AuthError();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as { jobs: HubJob[] };
   return data.jobs;

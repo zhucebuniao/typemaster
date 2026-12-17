@@ -109,7 +109,6 @@ def handle_sysinfo(payload: dict[str, Any], ctx: WorkerContext) -> dict[str, Any
         "kind": ctx.kind,
         "capabilities": ctx.capabilities,
         "hardware": detect_hardware(),
-        "cwd": os.getcwd(),
     }
 
 

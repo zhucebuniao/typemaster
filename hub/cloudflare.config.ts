@@ -10,7 +10,7 @@ export default defineConfig({
 			DB: bindings.d1({ name: "hybrid-hub-db" }),
 			// Enable R2 in Cloudflare Dashboard, then uncomment to switch /api/files from D1 fallback to R2:
 			// ARTIFACTS: bindings.r2({ name: "hybrid-hub-artifacts" }),
-			API_TOKEN: bindings.text(""),
+			API_TOKEN: bindings.secret(),
 		},
 	},
 });

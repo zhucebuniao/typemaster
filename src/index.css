@@ -43,6 +43,33 @@ pre {
   flex-direction: column;
 }
 
+/* ─── Lock Screen ─── */
+.lock-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lock-box {
+  width: 100%;
+  max-width: 340px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lock-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* ─── Topbar ─── */
 .topbar {
   height: 56px;

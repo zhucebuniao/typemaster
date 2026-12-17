@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   artifactDownloadUrl,
+  AuthError,
   checkHealth,
   createJob,
   fetchJobs,
@@ -37,6 +38,9 @@ export default function App() {
 
   const [hubOnline, setHubOnline] = useState<boolean | null>(null);
   const [hubError, setHubError] = useState<string>("");
+  const [authLocked, setAuthLocked] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [unlockToken, setUnlockToken] = useState("");
   const [nodes, setNodes] = useState<HubNode[]>([]);
   const [jobs, setJobs] = useState<HubJob[]>([]);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
@@ -50,16 +54,33 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      await checkHealth(config);
+      const health = await checkHealth(config);
+      if (health.auth_required && !config.token.trim()) {
+        setHubOnline(true);
+        setAuthLocked(true);
+        setNodes([]);
+        setJobs([]);
+        return;
+      }
       const [nextNodes, nextJobs] = await Promise.all([
         fetchNodes(config),
         fetchJobs(config),
       ]);
       setHubOnline(true);
+      setAuthLocked(false);
+      setAuthError("");
       setHubError("");
       setNodes(nextNodes);
       setJobs(nextJobs);
     } catch (err) {
+      if (err instanceof AuthError) {
+        setHubOnline(true);
+        setAuthLocked(true);
+        setAuthError("Invalid API token");
+        setNodes([]);
+        setJobs([]);
+        return;
+      }
       setHubOnline(false);
       setHubError(err instanceof Error ? err.message : "Connection failed");
     }
@@ -84,6 +105,26 @@ export default function App() {
     saveConfig(next);
     setConfig(next);
     setShowSettings(false);
+  }
+
+  function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError("");
+    const next = { ...config, token: unlockToken.trim() };
+    saveConfig(next);
+    setConfig(next);
+    setDraftConfig(next);
+    setUnlockToken("");
+  }
+
+  function handleLock() {
+    const next = { ...config, token: "" };
+    saveConfig(next);
+    setConfig(next);
+    setDraftConfig(next);
+    setNodes([]);
+    setJobs([]);
+    setAuthLocked(true);
   }
 
   async function handleDispatch(e: React.FormEvent) {
@@ -129,6 +170,34 @@ export default function App() {
   const onlineCount = nodes.filter((n) => n.online).length;
   const activeJob = jobs.find((j) => j.id === selectedJobId) || jobs[0] || null;
 
+  if (authLocked) {
+    return (
+      <div className="lock-shell">
+        <form className="lock-box" onSubmit={handleUnlock}>
+          <div className="lock-brand">
+            <span className="brand-mark" aria-hidden="true" />
+            <span className="brand-name">Hybrid Hub</span>
+          </div>
+          <label className="field">
+            <span>API Token</span>
+            <input
+              type="password"
+              value={unlockToken}
+              onChange={(e) => setUnlockToken(e.target.value)}
+              placeholder="Enter access token"
+              autoFocus
+              required
+            />
+          </label>
+          {authError && <div className="form-error">{authError}</div>}
+          <button type="submit" className="btn-primary full">
+            Unlock
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="console-shell">
       <header className="topbar">
@@ -143,6 +212,11 @@ export default function App() {
 
         <div className="topbar-right">
           <span className="hub-url-label">{config.url}</span>
+          {config.token && (
+            <button type="button" className="btn-ghost" onClick={handleLock}>
+              Lock
+            </button>
+          )}
           <button
             type="button"
             className="btn-ghost"

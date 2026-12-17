@@ -39,7 +39,7 @@ def detect_defaults() -> tuple[str, list[str], str]:
     elif is_mac:
         kind = "mac"
         caps = ["mac", "local", "python"]
-        name = socket.gethostname().replace(".local", "")
+        name = "mac-node"
     else:
         kind = "linux"
         caps = ["linux", "python"]
