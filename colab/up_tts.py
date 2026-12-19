@@ -57,6 +57,7 @@ model_dir = "/content/breeze-tts-2"
 if not os.path.isdir(repo):
     print("[stage] Cloning breeze-tts & pip install", flush=True)
     subprocess.check_call(["git", "clone", "--depth", "1", "https://github.com/breezeblue-ai/breeze-tts.git", repo])
+    subprocess.call([sys.executable, "-m", "pip", "uninstall", "-y", "torchvision"])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-r", f"{repo}/requirements.txt"])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "soundfile"])
 if not os.path.isdir(model_dir) or not os.listdir(model_dir):
