@@ -572,16 +572,20 @@
       .backdrop {
         position: fixed;
         inset: 0;
-        background: var(--scrim);
+        background: transparent;
         z-index: 80;
         display: flex;
         align-items: flex-end;
         justify-content: center;
-        opacity: 0;
+        visibility: hidden;
         pointer-events: none;
-        transition: opacity 0.22s ease;
+        transition: background 0.22s ease, visibility 0.22s ease;
       }
-      .backdrop.open { opacity: 1; pointer-events: auto; }
+      .backdrop.open {
+        background: var(--scrim);
+        visibility: visible;
+        pointer-events: auto;
+      }
 
       .sheet {
         width: 100%;
@@ -1234,7 +1238,8 @@
         const t0 = Date.now();
         while (true) {
           const { job } = await api(`/api/jobs/${jobId}`);
-          toast(`${label} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
+          const stage = job.result?.stage || label;
+          toast(`${stage} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
           if (job.status === "completed") return job;
           if (job.status === "failed") throw new Error(job.error || "Failed");
           await new Promise((r) => setTimeout(r, 1500));

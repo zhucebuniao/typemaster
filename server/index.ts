@@ -379,6 +379,19 @@ export default {
       return json({ job: claimed ? formatJob(claimed) : null });
     }
 
+    const progressMatch = pathname.match(/^\/api\/jobs\/([^/]+)\/progress$/);
+    if (progressMatch && request.method === "POST") {
+      const jobId = progressMatch[1];
+      const body = (await request.json()) as { stage?: string };
+      const now = Date.now();
+      await hubEnv.DB.prepare(
+        `UPDATE jobs SET result = ?1, updated_at = ?2 WHERE id = ?3 AND status = 'running'`
+      )
+        .bind(JSON.stringify({ stage: body.stage || "" }), now, jobId)
+        .run();
+      return json({ ok: true });
+    }
+
     const completeMatch = pathname.match(/^\/api\/jobs\/([^/]+)\/complete$/);
     if (completeMatch && request.method === "POST") {
       const jobId = completeMatch[1];

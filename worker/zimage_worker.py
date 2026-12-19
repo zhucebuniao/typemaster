@@ -215,7 +215,30 @@ class HubClient:
             return str(res["key"])
 
 
-def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dict[str, Any]:
+def run_with_progress(
+    cmd: list[str], client: HubClient, job_id: str, timeout: int = 1200
+) -> tuple[int, str]:
+    proc = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+    )
+    lines: list[str] = []
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        lines.append(line)
+        s = line.strip()
+        if "[stage]" in s:
+            stage = s.split("[stage]", 1)[1].strip()[:60]
+            try:
+                client.request_json("POST", f"/api/jobs/{job_id}/progress", {"stage": stage})
+            except Exception:
+                pass
+    proc.wait(timeout=timeout)
+    return proc.returncode, "".join(lines)
+
+
+def handle_job(
+    job_id: str, job_type: str, payload: dict[str, Any], client: HubClient
+) -> dict[str, Any]:
     session = str(payload.get("session") or "zimage")
     gpu = str(payload.get("gpu") or "L4")
 
@@ -232,10 +255,10 @@ def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dic
             "--hub", client.base_url,
             "--token", client.token,
         ]
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=900)
-        if proc.returncode != 0:
-            raise RuntimeError((proc.stdout or "")[-1500:])
-        return {"session": session, "gpu": gpu, "ready": True, "log": (proc.stdout or "")[-800:]}
+        code, out = run_with_progress(cmd, client, job_id, timeout=900)
+        if code != 0:
+            raise RuntimeError(out[-1500:])
+        return {"session": session, "gpu": gpu, "ready": True, "log": out[-800:]}
 
     if job_type == "zimage_status":
         code, out = run_zimage_cli(["status", "-s", session], timeout=60)
@@ -262,10 +285,10 @@ def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dic
             "--hub", client.base_url,
             "--token", client.token,
         ]
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1200)
-        if proc.returncode != 0:
-            raise RuntimeError((proc.stdout or "")[-1500:])
-        return {"session": tts_session, "gpu": tts_gpu, "ready": True, "log": (proc.stdout or "")[-800:]}
+        code, out = run_with_progress(cmd, client, job_id, timeout=1200)
+        if code != 0:
+            raise RuntimeError(out[-1500:])
+        return {"session": tts_session, "gpu": tts_gpu, "ready": True, "log": out[-800:]}
 
     if job_type == "tts_stop":
         tts_session = str(payload.get("session") or "breeze-tts")
@@ -419,7 +442,7 @@ def main() -> None:
 
         t0 = time.perf_counter()
         try:
-            result = handle_job(job_type, payload, client)
+            result = handle_job(job_id, job_type, payload, client)
             duration_ms = round((time.perf_counter() - t0) * 1000, 1)
             client.request_json(
                 "POST",

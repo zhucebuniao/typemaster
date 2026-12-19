@@ -39,27 +39,31 @@ def main() -> None:
     args = parser.parse_args()
 
     # 1. Reuse or create Colab GPU session
+    print(f"[stage] Connecting Colab {args.gpu}", flush=True)
     check = subprocess.run(
         ["colab", "status", "-s", args.session],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
     if check.returncode != 0:
+        print(f"[stage] Provisioning {args.gpu} GPU", flush=True)
         run(["colab", "new", "-s", args.session, "--gpu", args.gpu])
 
     # 2. Clone official repo, install requirements, download BreezeBlue/Breeze-TTS-2
+    print("[stage] Installing deps & downloading model", flush=True)
     setup_code = """import os, subprocess, sys
 repo = "/content/breeze-tts"
 model_dir = "/content/breeze-tts-2"
 if not os.path.isdir(repo):
+    print("[stage] Cloning breeze-tts & pip install", flush=True)
     subprocess.check_call(["git", "clone", "--depth", "1", "https://github.com/breezeblue-ai/breeze-tts.git", repo])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-r", f"{repo}/requirements.txt"])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "huggingface_hub", "soundfile"])
 if not os.path.isdir(model_dir) or not os.listdir(model_dir):
     from huggingface_hub import snapshot_download
-    print("[setup] downloading BreezeBlue/Breeze-TTS-2...", flush=True)
+    print("[stage] Downloading Breeze-TTS-2 weights", flush=True)
     snapshot_download("BreezeBlue/Breeze-TTS-2", local_dir=model_dir)
-print("[setup] breeze-tts ready.", flush=True)
+print("[stage] Weights ready", flush=True)
 """
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
         tf.write(setup_code)
@@ -70,9 +74,11 @@ print("[setup] breeze-tts ready.", flush=True)
         os.remove(setup_script)
 
     # 3. Upload breeze_tts_server.py
+    print("[stage] Uploading TTS server", flush=True)
     run(["colab", "upload", "-s", args.session, SERVER_PY, "/content/breeze_tts_server.py"])
 
     # 4. Launch server in background
+    print("[stage] Starting tunnel & loading GPU", flush=True)
     launch_code = f"""import os, subprocess, time
 subprocess.call(["pkill", "-f", "/content/breeze_tts_server.py"])
 env = os.environ.copy()
@@ -95,7 +101,7 @@ with open("/content/breeze_tts.log") as f:
         os.remove(launch_script)
 
     # 5. Wait for tunnel registration on Cloudflare Hub
-    print("[up-tts] waiting for TTS tunnel to register on Hub...", flush=True)
+    print("[stage] Waiting for tunnel", flush=True)
     headers = {"Authorization": f"Bearer {args.token}"} if args.token else {}
     for _ in range(30):
         try:
