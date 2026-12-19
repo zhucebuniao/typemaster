@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
     <title>Z-Image</title>
     <style>
       :root {
+        color-scheme: light dark;
         --bg: #F2F2F7;
         --surface: #FFFFFF;
         --glass: rgba(255, 255, 255, 0.74);
@@ -341,6 +342,7 @@
         grid-template-columns: 1fr;
         gap: 16px;
         align-items: start;
+        align-content: start;
       }
 
       /* Stage & Filmstrip */
@@ -1118,7 +1120,7 @@
         } else {
           dot.className = "dot err";
           $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
-          $("powerSub").textContent = "Offline";
+          $("powerSub").textContent = macOnline ? "Offline" : "Mac offline";
         }
       }
 
