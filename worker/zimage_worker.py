@@ -276,7 +276,7 @@ def handle_job(
 
     if job_type == "tts_init":
         tts_session = str(payload.get("session") or "breeze-tts")
-        tts_gpu = str(payload.get("gpu") or "T4")
+        tts_gpu = str(payload.get("gpu") or "L4")
         cmd = [
             "python3",
             COLAB_UP_TTS_PY,

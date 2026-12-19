@@ -30,7 +30,7 @@ def run(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Start Breeze-TTS-2 on Colab")
     parser.add_argument("-s", "--session", default="breeze-tts")
-    parser.add_argument("--gpu", default="T4", help="T4 (15GB, recommended) or L4 (24GB)")
+    parser.add_argument("--gpu", default="L4", help="L4 (24GB, recommended) or T4 (15GB)")
     parser.add_argument(
         "--hub",
         default=os.environ.get("HUB_URL", "https://hybrid-hub.qxq-199212.workers.dev"),

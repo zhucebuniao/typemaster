@@ -1113,7 +1113,7 @@
         const isImg = mode === "image";
         const svc = isImg ? (services.colab || { online: colabOnline }) : (services.tts || { online: ttsOnline });
         $("l4Text").textContent = isImg ? "L4" : "TTS";
-        $("startL4Btn").textContent = isImg ? "Start L4" : "Start TTS (T4)";
+        $("startL4Btn").textContent = isImg ? "Start L4" : "Start TTS (L4)";
         $("stopL4Btn").textContent = isImg ? "Stop L4" : "Stop TTS";
         if (svc.online) {
           const loaded = svc.meta?.model_loaded;
@@ -1486,7 +1486,7 @@
           if (isImg) {
             await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting L4");
           } else {
-            await dispatchMac("tts_init", { session: "breeze-tts", gpu: "T4" }, "Starting TTS");
+            await dispatchMac("tts_init", { session: "breeze-tts", gpu: "L4" }, "Starting TTS");
           }
           await pollState();
           toast(isImg ? "L4 Ready" : "TTS Ready", "ok");
