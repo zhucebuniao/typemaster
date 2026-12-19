@@ -309,6 +309,7 @@
         if (!res.ok) {
           let m = `HTTP ${res.status}`;
           try { m = (await res.json()).error || m; } catch {}
+          if (res.status === 503 || res.status === 530) setTimeout(poll, 100);
           throw new Error(m);
         }
         return res.json();
