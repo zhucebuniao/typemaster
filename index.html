@@ -2,9 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
     <title>Z-Image</title>
@@ -98,9 +96,9 @@
       /* ─── Toast Pill ─── */
       .toast-wrap {
         position: fixed;
-        top: calc(12px + env(safe-area-inset-top));
+        bottom: calc(20px + env(safe-area-inset-bottom));
         left: 50%;
-        transform: translateX(-50%) translateY(-14px);
+        transform: translateX(-50%) translateY(14px);
         z-index: 95;
         opacity: 0;
         pointer-events: none;
