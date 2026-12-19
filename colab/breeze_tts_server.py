@@ -163,6 +163,7 @@ def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
             req["ref_text"] = ref_text
 
         template_name = select_template_name(req)
+        effective_cfg = 1.0 if template_name == "tts_plain" else cfg_scale
         set_all_seeds(seed)
         inputs = prepare_inputs(
             _TOKENIZER,
@@ -170,7 +171,7 @@ def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
             _MODEL,
             [req],
             get_template(template_name),
-            guidance_scale=cfg_scale,
+            guidance_scale=effective_cfg,
             guidance_scale_ref=None,
             guidance_scale_ins=None,
         )
