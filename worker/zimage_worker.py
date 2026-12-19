@@ -34,6 +34,9 @@ ZIMAGE_CLI = os.path.expanduser(
 COLAB_UP_PY = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "colab", "up.py"
 )
+COLAB_UP_TTS_PY = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "colab", "up_tts.py"
+)
 GDRIVE_SA_PATH = os.path.expanduser("~/.config/colab-cli/gdrive-sa.json")
 OUTPUT_DIR = os.path.abspath("outputs")
 
@@ -241,12 +244,39 @@ def handle_job(job_type: str, payload: dict[str, Any], client: HubClient) -> dic
     if job_type == "zimage_stop":
         code, out = run_zimage_cli(["stop", "-s", session], timeout=60)
         try:
-            client.request_json("DELETE", "/api/tunnel")
+            client.request_json("DELETE", "/api/tunnel?id=colab")
         except Exception:
             pass
         if code != 0:
             raise RuntimeError(out[-800:])
         return {"session": session, "stopped": True, "output": out.strip()[-400:]}
+
+    if job_type == "tts_init":
+        tts_session = str(payload.get("session") or "breeze-tts")
+        tts_gpu = str(payload.get("gpu") or "T4")
+        cmd = [
+            "python3",
+            COLAB_UP_TTS_PY,
+            "-s", tts_session,
+            "--gpu", tts_gpu,
+            "--hub", client.base_url,
+            "--token", client.token,
+        ]
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1200)
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stdout or "")[-1500:])
+        return {"session": tts_session, "gpu": tts_gpu, "ready": True, "log": (proc.stdout or "")[-800:]}
+
+    if job_type == "tts_stop":
+        tts_session = str(payload.get("session") or "breeze-tts")
+        proc = subprocess.run(["colab", "stop", "-s", tts_session], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        try:
+            client.request_json("DELETE", "/api/tunnel?id=tts")
+        except Exception:
+            pass
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stdout or "")[-800:])
+        return {"session": tts_session, "stopped": True}
 
     if job_type == "zimage_generate":
         prompt = str(payload.get("prompt") or "").strip()

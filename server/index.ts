@@ -137,12 +137,14 @@ export default {
 
     await ensureSchema(hubEnv.DB);
 
-    // ─── Colab Tunnel Registration & Direct Proxy ───
+    // ─── Multi-Service Colab Tunnel Registration & Direct Proxy ───
     if (pathname === "/api/tunnel" && request.method === "POST") {
       const body = (await request.json()) as {
+        id?: string;
         url?: string;
         meta?: Record<string, unknown>;
       };
+      const serviceId = (body.id || "colab").trim().replace(/[^a-zA-Z0-9_-]/g, "") || "colab";
       const targetUrl = (body.url || "").trim().replace(/\/+$/, "");
       if (!targetUrl.startsWith("https://")) {
         return json({ error: "Valid https:// tunnel url is required" }, 400);
@@ -150,53 +152,71 @@ export default {
       const now = Date.now();
       await hubEnv.DB.prepare(
         `INSERT INTO tunnels (id, url, meta, updated_at)
-         VALUES ('colab', ?1, ?2, ?3)
+         VALUES (?1, ?2, ?3, ?4)
          ON CONFLICT(id) DO UPDATE SET
            url = excluded.url,
            meta = excluded.meta,
            updated_at = excluded.updated_at`
       )
-        .bind(targetUrl, JSON.stringify(body.meta || {}), now)
+        .bind(serviceId, targetUrl, JSON.stringify(body.meta || {}), now)
         .run();
-      return json({ ok: true, updated_at: now });
+      return json({ ok: true, id: serviceId, updated_at: now });
     }
 
     if (pathname === "/api/tunnel" && request.method === "GET") {
-      const row = await hubEnv.DB.prepare(
-        `SELECT url, meta, updated_at FROM tunnels WHERE id = 'colab'`
-      ).first<{ url: string; meta: string; updated_at: number }>();
-      if (!row) {
-        return json({ online: false, meta: null, updated_at: null });
+      const { results } = await hubEnv.DB.prepare(
+        `SELECT id, url, meta, updated_at FROM tunnels`
+      ).all<{ id: string; url: string; meta: string; updated_at: number }>();
+      const now = Date.now();
+      const services: Record<string, { online: boolean; meta: Record<string, unknown>; updated_at: number }> = {};
+      for (const row of results) {
+        services[row.id] = {
+          online: now - Number(row.updated_at) < 120_000,
+          meta: parseJsonSafe<Record<string, unknown>>(row.meta, {}),
+          updated_at: row.updated_at,
+        };
       }
-      const online = Date.now() - Number(row.updated_at) < 120_000;
+      const primary = services.colab || null;
       return json({
-        online,
-        meta: parseJsonSafe<Record<string, unknown>>(row.meta, {}),
-        updated_at: row.updated_at,
+        online: primary ? primary.online : false,
+        meta: primary ? primary.meta : null,
+        updated_at: primary ? primary.updated_at : null,
+        services,
       });
     }
 
     if (pathname === "/api/tunnel" && request.method === "DELETE") {
-      await hubEnv.DB.prepare(`DELETE FROM tunnels WHERE id = 'colab'`).run();
-      return json({ ok: true });
+      const serviceId = (url.searchParams.get("id") || "colab").trim() || "colab";
+      await hubEnv.DB.prepare(`DELETE FROM tunnels WHERE id = ?1`).bind(serviceId).run();
+      return json({ ok: true, id: serviceId });
     }
 
-    if (pathname.startsWith("/api/colab/")) {
+    const serviceMatch = pathname.match(/^\/api\/service\/([a-zA-Z0-9_-]+)(\/.*)?$/);
+    if (serviceMatch || pathname.startsWith("/api/colab/")) {
+      const serviceId = serviceMatch ? serviceMatch[1] : "colab";
+      const subPath = serviceMatch
+        ? serviceMatch[2] || "/"
+        : pathname.slice("/api/colab".length) || "/";
+
       const row = await hubEnv.DB.prepare(
-        `SELECT url, updated_at FROM tunnels WHERE id = 'colab'`
-      ).first<{ url: string; updated_at: number }>();
+        `SELECT url, updated_at FROM tunnels WHERE id = ?1`
+      )
+        .bind(serviceId)
+        .first<{ url: string; updated_at: number }>();
       if (!row || Date.now() - Number(row.updated_at) >= 120_000) {
-        return json({ error: "Colab L4 tunnel is offline" }, 503);
+        return json({ error: `Service '${serviceId}' tunnel is offline` }, 503);
       }
-      const subPath = pathname.slice("/api/colab".length) || "/";
+
       const upstreamUrl = new URL(row.url + subPath);
       url.searchParams.forEach((v, k) => {
         if (k !== "token") upstreamUrl.searchParams.set(k, v);
       });
 
       const fwdHeaders = new Headers();
-      const ct = request.headers.get("Content-Type");
-      if (ct) fwdHeaders.set("Content-Type", ct);
+      for (const h of ["Content-Type", "Range", "Accept"]) {
+        const val = request.headers.get(h);
+        if (val) fwdHeaders.set(h, val);
+      }
       if (hubEnv.API_TOKEN) fwdHeaders.set("X-Hub-Secret", hubEnv.API_TOKEN.trim());
 
       try {
@@ -209,10 +229,17 @@ export default {
               : request.body,
         });
         const respHeaders = new Headers(CORS_HEADERS);
-        const respCt = upstreamResp.headers.get("Content-Type");
-        if (respCt) respHeaders.set("Content-Type", respCt);
-        const cd = upstreamResp.headers.get("Content-Disposition");
-        if (cd) respHeaders.set("Content-Disposition", cd);
+        for (const h of [
+          "Content-Type",
+          "Content-Length",
+          "Content-Range",
+          "Accept-Ranges",
+          "Content-Disposition",
+          "Cache-Control",
+        ]) {
+          const val = upstreamResp.headers.get(h);
+          if (val) respHeaders.set(h, val);
+        }
         return new Response(upstreamResp.body, {
           status: upstreamResp.status,
           headers: respHeaders,
@@ -220,7 +247,7 @@ export default {
       } catch (err) {
         return json(
           {
-            error: "Failed to reach Colab tunnel",
+            error: `Failed to reach '${serviceId}' tunnel`,
             detail: err instanceof Error ? err.message : String(err),
           },
           502

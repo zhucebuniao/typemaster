@@ -236,6 +236,93 @@
         background: var(--blue);
       }
 
+      .mode-switch {
+        display: inline-grid;
+        grid-template-columns: 1fr 1fr;
+        background: var(--fill);
+        padding: 3px;
+        border-radius: 999px;
+      }
+
+      .mode-btn {
+        height: 28px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--label-2);
+      }
+
+      .mode-btn.active {
+        background: var(--surface);
+        color: var(--label);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      }
+
+      .audio-stage {
+        background: var(--surface);
+        border-radius: 24px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .audio-stage audio {
+        width: 100%;
+        height: 44px;
+      }
+
+      .clip-list {
+        background: var(--surface);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+
+      .clip-row {
+        width: 100%;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: left;
+        position: relative;
+      }
+
+      .clip-row + .clip-row::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 16px;
+        right: 0;
+        height: 0.5px;
+        background: var(--sep);
+      }
+
+      .clip-row.active { color: var(--blue); }
+
+      .clip-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+
+      .style-input {
+        width: 100%;
+        height: 40px;
+        border-radius: 14px;
+        border: none;
+        background: var(--surface);
+        color: var(--label);
+        font-family: inherit;
+        font-size: 14px;
+        padding: 0 14px;
+        outline: none;
+      }
+      .style-input::placeholder { color: var(--label-3); }
+
       .l4-pill {
         height: 34px;
         padding: 0 12px;
@@ -705,9 +792,9 @@
     <!-- Single-Screen App -->
     <div id="appShell" class="app hidden">
       <header class="topbar">
-        <div class="brand">
-          <span class="brand-dot" aria-hidden="true"></span>
-          <span>Z-Image</span>
+        <div class="mode-switch" role="tablist" aria-label="Mode">
+          <button type="button" class="mode-btn active" data-mode="image">Image</button>
+          <button type="button" class="mode-btn" data-mode="tts">TTS</button>
         </div>
         <button id="l4Pill" type="button" class="l4-pill glass" aria-label="GPU control">
           <span id="l4Dot" class="dot"></span>
@@ -715,7 +802,7 @@
         </button>
       </header>
 
-      <main class="studio">
+      <main id="imageStudio" class="studio">
         <!-- Stage + Filmstrip -->
         <section class="stage-col">
           <div id="stage" class="stage">
@@ -768,6 +855,75 @@
           <button id="genBtn" type="submit" class="btn-primary">Generate</button>
         </form>
       </main>
+
+      <!-- TTS Studio (Breeze-TTS-2) -->
+      <main id="ttsStudio" class="studio hidden">
+        <section class="stage-col">
+          <div id="audioStage" class="audio-stage">
+            <div class="stage-empty" style="padding: 20px 0">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </div>
+          </div>
+          <div id="clipList" class="clip-list hidden"></div>
+        </section>
+
+        <form id="ttsForm" class="composer">
+          <div class="prompt-card">
+            <textarea id="ttsText" class="prompt-input" placeholder="Text..." required></textarea>
+            <div class="prompt-foot">
+              <div style="display:flex;gap:6px">
+                <button type="button" class="chip cue-chip" data-cue="[笑]">[笑]</button>
+                <button type="button" class="chip cue-chip" data-cue="[叹气]">[叹气]</button>
+                <button type="button" class="chip cue-chip" data-cue="(laugh)">(laugh)</button>
+              </div>
+              <label class="seed-inline">
+                <span>#</span>
+                <input id="ttsSeed" class="tabular" type="number" placeholder="seed" />
+              </label>
+            </div>
+          </div>
+
+          <input id="ttsInstruction" class="style-input" type="text" placeholder="Voice style (optional)" />
+
+          <div class="controls-bar">
+            <button id="cloneBtn" type="button" class="lora-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              </svg>
+              <span id="cloneBtnText" class="lora-pill-name">Clone</span>
+            </button>
+
+            <div class="slider-row" style="flex: 1; padding: 6px 12px; border-radius: 12px">
+              <span class="sub">CFG</span>
+              <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" aria-label="CFG scale" />
+              <span id="cfgVal" class="sub tabular" style="min-width: 24px; text-align: right">4.0</span>
+            </div>
+          </div>
+
+          <button id="speakBtn" type="submit" class="btn-primary">Speak</button>
+        </form>
+      </main>
+    </div>
+
+    <!-- Bottom Sheet: Voice Clone -->
+    <div id="cloneBackdrop" class="backdrop">
+      <div class="sheet" role="dialog" aria-label="Voice Clone">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <span class="sheet-title">Voice Clone</span>
+          <button id="clearCloneBtn" type="button" class="sub" style="color: var(--red)">Clear</button>
+        </div>
+        <div class="sheet-list" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <input id="refAudioInput" type="file" accept="audio/*" style="font-size: 13px; color: var(--label-2)" />
+          <textarea id="refTextInput" class="prompt-input" style="min-height: 64px; font-size: 14px; border-top: 0.5px solid var(--sep); padding-top: 10px" placeholder="Exact transcript of reference audio..."></textarea>
+        </div>
+        <button id="doneCloneBtn" type="button" class="btn-primary">Done</button>
+      </div>
     </div>
 
     <!-- Bottom Sheet: LoRA + Strength -->
@@ -833,16 +989,24 @@
       const STEPS = 9;
 
       let token = localStorage.getItem(TOKEN_KEY) || "";
+      let mode = "image";
       let selectedSize = "768x1344";
       let selectedLora = "";
       let loras = [];
       let colabOnline = false;
+      let ttsOnline = false;
       let macOnline = false;
       let gallery = [];
       let activeId = null;
+      let clips = [];
+      let activeClipId = null;
+      let refAudioB64 = "";
+      let refAudioExt = ".wav";
+      let refAudioName = "";
       let busy = false;
       let lorasLoaded = false;
       let lorasLoading = false;
+      let ttsHistoryLoaded = false;
       let toastTimer = null;
 
       const $ = (id) => document.getElementById(id);
@@ -880,9 +1044,82 @@
       function setBusy(v) {
         busy = v;
         $("genBtn").disabled = v || !colabOnline;
+        $("speakBtn").disabled = v || !ttsOnline;
         $("refreshLorasBtn").disabled = v || !colabOnline;
         $("startL4Btn").disabled = v || !macOnline;
         $("stopL4Btn").disabled = v || !macOnline;
+      }
+
+      function renderClips() {
+        const active = clips.find((c) => c.id === activeClipId) || clips[0];
+        const stage = $("audioStage");
+        if (!active || !active.audio_path) {
+          stage.innerHTML = `<div class="stage-empty" style="padding:20px 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>`;
+          $("clipList").classList.add("hidden");
+          return;
+        }
+        activeClipId = active.id;
+        const url = imgUrl(active.audio_path);
+        const meta = [
+          active.duration_s != null ? `${active.duration_s}s` : "",
+          active.gpu_elapsed_s != null ? `gen ${active.gpu_elapsed_s}s` : "",
+          active.cloned ? "clone" : "",
+        ].filter(Boolean).join(" · ");
+        stage.innerHTML = `
+          <audio controls preload="metadata" src="${url}"></audio>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${meta}</span>
+            <a class="sub" style="color:var(--blue);text-decoration:none;font-weight:600" href="${url}" download="${active.filename || 'breeze.wav'}">Save</a>
+          </div>
+        `;
+
+        const list = $("clipList");
+        if (clips.length > 1) {
+          list.innerHTML = "";
+          for (const c of clips) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = `clip-row ${c.id === activeClipId ? "active" : ""}`;
+            b.innerHTML = `<span class="clip-text">${c.text || c.filename}</span><span class="sub">${c.duration_s ?? ""}s</span>`;
+            b.onclick = () => { activeClipId = c.id; renderClips(); };
+            list.appendChild(b);
+          }
+          list.classList.remove("hidden");
+        } else {
+          list.classList.add("hidden");
+        }
+      }
+
+      async function loadTtsHistory() {
+        if (!ttsOnline) return;
+        try {
+          const data = await api("/api/service/tts/history");
+          ttsHistoryLoaded = true;
+          const items = data.items || [];
+          if (items.length !== clips.length || items[0]?.id !== clips[0]?.id) {
+            clips = items;
+            renderClips();
+          }
+        } catch {}
+      }
+
+      function syncPowerUI(services = {}) {
+        const dot = $("l4Dot");
+        const isImg = mode === "image";
+        const svc = isImg ? (services.colab || { online: colabOnline }) : (services.tts || { online: ttsOnline });
+        $("l4Text").textContent = isImg ? "L4" : "TTS";
+        $("startL4Btn").textContent = isImg ? "Start L4" : "Start TTS (T4)";
+        $("stopL4Btn").textContent = isImg ? "Stop L4" : "Stop TTS";
+        if (svc.online) {
+          const loaded = svc.meta?.model_loaded;
+          dot.className = loaded ? "dot ok" : "dot warn pulse";
+          $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
+          $("powerSub").textContent = loaded ? "Ready" : "Loading";
+        } else {
+          dot.className = "dot err";
+          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
+          $("powerSub").textContent = "Offline";
+        }
       }
 
       function lockUI(shake = false) {
@@ -1050,25 +1287,19 @@
         } catch {}
       }
 
+      let lastServices = {};
+
       async function pollState() {
         if (!token) return;
         try {
           const [tunnel, { nodes }] = await Promise.all([api("/api/tunnel"), api("/api/nodes")]);
           const wasOnline = colabOnline;
+          lastServices = tunnel.services || {};
           colabOnline = Boolean(tunnel.online);
+          ttsOnline = Boolean(lastServices.tts?.online);
           macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
 
-          const dot = $("l4Dot");
-          if (colabOnline) {
-            const loaded = tunnel.meta?.model_loaded;
-            dot.className = loaded ? "dot ok" : "dot warn pulse";
-            $("powerTitle").textContent = tunnel.meta?.gpu || "NVIDIA L4";
-            $("powerSub").textContent = loaded ? "Ready" : "Loading";
-          } else {
-            dot.className = "dot err";
-            $("powerTitle").textContent = "L4";
-            $("powerSub").textContent = "Offline";
-          }
+          syncPowerUI(lastServices);
 
           if (!busy) setBusy(false);
           if (colabOnline && !lorasLoaded && !lorasLoading && !busy) {
@@ -1076,6 +1307,9 @@
             loadHistory();
           } else if (colabOnline && !wasOnline) {
             loadHistory();
+          }
+          if (ttsOnline && !ttsHistoryLoaded) {
+            loadTtsHistory();
           }
         } catch {}
       }
@@ -1135,23 +1369,140 @@
 
       $("lockBtn").onclick = () => lockUI();
 
-      $("startL4Btn").onclick = async () => {
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.onclick = () => {
+          mode = btn.dataset.mode;
+          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          $("imageStudio").classList.toggle("hidden", mode !== "image");
+          $("ttsStudio").classList.toggle("hidden", mode !== "tts");
+          syncPowerUI(lastServices);
+        };
+      });
+
+      document.querySelectorAll(".cue-chip").forEach((btn) => {
+        btn.onclick = () => {
+          const t = $("ttsText");
+          t.value = t.value ? `${t.value} ${btn.dataset.cue}` : btn.dataset.cue;
+          t.focus();
+        };
+      });
+
+      $("cfgRange").oninput = () => { $("cfgVal").textContent = Number($("cfgRange").value).toFixed(1); };
+      $("cloneBtn").onclick = () => $("cloneBackdrop").classList.add("open");
+      $("cloneBackdrop").onclick = (e) => {
+        if (e.target === $("cloneBackdrop")) $("cloneBackdrop").classList.remove("open");
+      };
+      $("doneCloneBtn").onclick = () => {
+        $("cloneBtn").classList.toggle("active", Boolean(refAudioB64));
+        $("cloneBtnText").textContent = refAudioName ? refAudioName.replace(/\.[^.]+$/, "") : "Clone";
+        $("cloneBackdrop").classList.remove("open");
+      };
+      $("clearCloneBtn").onclick = () => {
+        refAudioB64 = "";
+        refAudioName = "";
+        $("refAudioInput").value = "";
+        $("refTextInput").value = "";
+        $("cloneBtn").classList.remove("active", false);
+        $("cloneBtnText").textContent = "Clone";
+      };
+      $("refAudioInput").onchange = () => {
+        const f = $("refAudioInput").files?.[0];
+        if (!f) return;
+        refAudioName = f.name;
+        const dotIdx = f.name.lastIndexOf(".");
+        refAudioExt = dotIdx >= 0 ? f.name.slice(dotIdx) : ".wav";
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          refAudioB64 = res.includes(",") ? res.split(",", 2)[1] : "";
+        };
+        reader.readAsDataURL(f);
+      };
+
+      $("ttsForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const text = $("ttsText").value.trim();
+        if (!text || !ttsOnline) return;
+        const instruction = $("ttsInstruction").value.trim();
+        const cfg_scale = Number($("cfgRange").value);
+        const seedRaw = $("ttsSeed").value.trim();
+        const ref_text = $("refTextInput").value.trim();
+        if (refAudioB64 && !ref_text) {
+          toast("Ref transcript required", "err");
+          return;
+        }
+
+        setBusy(true);
+        const t0 = Date.now();
+        $("speakBtn").textContent = "0s";
+        const ticker = setInterval(() => {
+          $("speakBtn").textContent = `${Math.floor((Date.now() - t0) / 1000)}s`;
+        }, 500);
         try {
-          await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting L4");
+          const { task_id } = await api("/api/service/tts/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text,
+              instruction: instruction || null,
+              cfg_scale,
+              seed: seedRaw ? Number(seedRaw) : null,
+              ref_audio_b64: refAudioB64 || null,
+              ref_audio_ext: refAudioExt,
+              ref_text: ref_text || null,
+            }),
+          });
+          while (true) {
+            const st = await api(`/api/service/tts/tasks/${task_id}`);
+            if (st.status === "completed") {
+              const item = st.result;
+              activeClipId = item.id;
+              clips = [item, ...clips.filter((c) => c.id !== item.id)];
+              renderClips();
+              toast(`${item.duration_s}s audio`, "ok");
+              break;
+            }
+            if (st.status === "failed") throw new Error(st.error || "TTS failed");
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        } catch (err) {
+          toast(err.message, "err");
+        } finally {
+          clearInterval(ticker);
+          $("speakBtn").textContent = "Speak";
+          setBusy(false);
+        }
+      };
+
+      $("startL4Btn").onclick = async () => {
+        const isImg = mode === "image";
+        try {
+          if (isImg) {
+            await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting L4");
+          } else {
+            await dispatchMac("tts_init", { session: "breeze-tts", gpu: "T4" }, "Starting TTS");
+          }
           await pollState();
-          toast("L4 Ready", "ok");
+          toast(isImg ? "L4 Ready" : "TTS Ready", "ok");
         } catch (err) {
           toast(err.message, "err");
         }
       };
 
       $("stopL4Btn").onclick = async () => {
+        const isImg = mode === "image";
         try {
-          await dispatchMac("zimage_stop", { session: "zimage" }, "Stopping L4");
-          colabOnline = false;
-          lorasLoaded = false;
+          if (isImg) {
+            await dispatchMac("zimage_stop", { session: "zimage" }, "Stopping L4");
+            colabOnline = false;
+            lorasLoaded = false;
+          } else {
+            await dispatchMac("tts_stop", { session: "breeze-tts" }, "Stopping TTS");
+            ttsOnline = false;
+            ttsHistoryLoaded = false;
+          }
           await pollState();
-          toast("L4 Stopped", "ok");
+          toast(isImg ? "L4 Stopped" : "TTS Stopped", "ok");
         } catch (err) {
           toast(err.message, "err");
         }

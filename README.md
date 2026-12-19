@@ -1,9 +1,9 @@
-# Z-Image Studio（Cloudflare 固定入口 + Colab L4 直连隧道）
+# Hybrid Studio（Cloudflare 固定入口 + Colab 多模型直连隧道）
 
-- **固定入口**：`https://hybrid-hub.qxq-199212.workers.dev`（Cloudflare Worker 托管前端 + `API_TOKEN` 鉴权 + 透明透传 `/api/colab/*` 到当前活跃的 Colab Tunnel）
-- **免 Mac 中转 & 无损原图**：Colab 启动后自带 `cloudflared` 隧道上报到 Hub，生成请求与无损 PNG 直接在浏览器 ↔ Cloudflare ↔ Colab L4 之间流转，不经过 Mac、无 1MB D1 限制。
+- **固定入口**：`https://hybrid-hub.qxq-199212.workers.dev`
+- **多服务路由**：`/api/colab/*`（Z-Image）、`/api/service/:service/*`（Breeze-TTS-2 及后续视频/音频模型），支持 HTTP `Range` 流式播放与异步任务不超时。
 
-## 一键拉起 Colab L4
+## 一键拉起 Z-Image-Turbo（Colab L4）
 
 ```bash
 HTTPS_PROXY=http://127.0.0.1:1082 python3 colab/up.py \
@@ -11,19 +11,18 @@ HTTPS_PROXY=http://127.0.0.1:1082 python3 colab/up.py \
   --token <API_TOKEN>
 ```
 
-启动完成后即可合盖/关掉 Mac，手机或电脑打开 `https://hybrid-hub.qxq-199212.workers.dev` 输入 Token 即可选 Google Drive LoRA 并生图。用完执行 `colab stop -s zimage` 释放 GPU。
-
-## 可选：保留手机一键 Start/Stop L4
-
-如需在手机页面上直接点 `Start L4` / `Stop L4`，可在 Mac 挂起轻量遥控器：
+## 一键拉起 Breeze-TTS-2（Colab T4 / L4）
 
 ```bash
-HTTPS_PROXY=http://127.0.0.1:1082 python3 worker/zimage_worker.py \
+HTTPS_PROXY=http://127.0.0.1:1082 python3 colab/up_tts.py \
+  --gpu T4 \
   --hub https://hybrid-hub.qxq-199212.workers.dev \
   --token <API_TOKEN>
 ```
 
-## 部署前端与 Worker
+支持 Plain TTS、Voice Design（自然语言描述音色 + CFG）与 Voice Clone（上传参考音频 + 原文），支持 `[笑]` / `[叹气]` / `(laugh)` 语音事件。用完执行 `colab stop -s breeze-tts` 释放 GPU。
+
+## 部署前端与 Cloudflare Worker
 
 ```bash
 npm run deploy
