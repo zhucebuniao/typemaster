@@ -283,7 +283,7 @@
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
         mode: "image", size: "768x1344", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
-        services: {}, macOnline: false, busy: false,
+        services: {}, activeJobs: {}, macOnline: false, busy: false,
         gallery: [], activeImg: null, clips: [], activeClip: null, ttsLoaded: false,
         refB64: "", refExt: ".wav", refName: "",
       };
@@ -291,6 +291,7 @@
 
       const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
       const isOnline = (id) => Boolean(S.services[id]?.online);
+      const isReady = (id) => Boolean(S.services[id]?.online && S.services[id]?.meta?.model_loaded);
 
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
@@ -315,8 +316,16 @@
 
       function setBusy(v) {
         S.busy = v;
-        $("genBtn").disabled = v || !isOnline("colab");
-        $("speakBtn").disabled = v || !isOnline("tts");
+        const imgReady = isReady("colab");
+        const ttsReady = isReady("tts");
+        $("genBtn").disabled = v || !imgReady;
+        $("speakBtn").disabled = v || !ttsReady;
+        if (!v) {
+          const imgStage = isOnline("colab") && !imgReady ? (S.services.colab?.meta?.stage || "Loading model") : "Generate";
+          const ttsStage = isOnline("tts") && !ttsReady ? (S.services.tts?.meta?.stage || "Loading model") : "Speak";
+          $("genBtn").replaceChildren(el("span", { textContent: imgStage }));
+          $("speakBtn").replaceChildren(el("span", { textContent: ttsStage }));
+        }
         $("refreshLorasBtn").disabled = v || !isOnline("colab");
         $("startBtn").disabled = v || !S.macOnline;
         $("stopBtn").disabled = v || !S.macOnline;
@@ -336,6 +345,7 @@
       function syncPower() {
         const isImg = S.mode === "image";
         const svc = S.services[isImg ? "colab" : "tts"];
+        const job = S.activeJobs[isImg ? "zimage_init" : "tts_init"];
         $("statusText").textContent = isImg ? "L4" : "TTS";
         $("startBtn").textContent = isImg ? "Start L4" : "Start TTS (L4)";
         $("stopBtn").textContent = isImg ? "Stop L4" : "Stop TTS";
@@ -344,10 +354,15 @@
           $("statusDot").className = ok ? "dot ok" : "dot warn pulse";
           $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
           $("powerSub").textContent = ok ? "Ready" : (svc.meta?.stage || "Loading");
+        } else if (job?.status === "running" || job?.status === "queued") {
+          $("statusDot").className = "dot warn pulse";
+          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
+          $("powerSub").textContent = job.result?.stage || "Starting…";
         } else {
           $("statusDot").className = "dot err";
           $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
-          $("powerSub").textContent = S.macOnline ? "Offline" : "Mac offline";
+          const errLine = job?.status === "failed" ? String(job.error || "").split("\n").filter(Boolean).at(-1)?.slice(0, 40) : "";
+          $("powerSub").textContent = errLine || (S.macOnline ? "Offline" : "Mac offline");
         }
       }
 
@@ -487,9 +502,14 @@
       async function poll() {
         if (!S.token || document.hidden) return;
         try {
-          const [t, { nodes }] = await Promise.all([api("/api/tunnel"), api("/api/nodes")]);
+          const [t, { nodes }, { jobs }] = await Promise.all([api("/api/tunnel"), api("/api/nodes"), api("/api/jobs")]);
           S.services = t.services || {};
           S.macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
+          S.activeJobs = {};
+          for (const type of ["zimage_init", "tts_init"]) {
+            const latest = jobs.find((j) => j.type === type && Date.now() - j.created_at < 600_000);
+            if (latest) S.activeJobs[type] = latest;
+          }
           syncPower();
           if (!S.busy) setBusy(false);
           if (isOnline("colab") && !S.lorasLoaded && !S.lorasLoading && !S.busy) {

@@ -115,6 +115,23 @@ def fetch_lora(uri: str, prog) -> str:
     return cached
 
 
+def _watch_hf_download(stop_evt: threading.Event) -> None:
+    global _STAGE
+    cache = os.path.expanduser("~/.cache/huggingface/hub")
+    while not stop_evt.is_set():
+        total = 0
+        if os.path.isdir(cache):
+            for root, _, files in os.walk(cache):
+                for fn in files:
+                    try:
+                        total += os.path.getsize(os.path.join(root, fn))
+                    except OSError:
+                        pass
+        if total > 0:
+            _STAGE = f"Downloading model ({total / (1024**3):.1f} GB)"
+        stop_evt.wait(2.0)
+
+
 def ensure_pipe():
     global _PIPE, _GPU, _STAGE
     if _PIPE is not None:
@@ -125,7 +142,12 @@ def ensure_pipe():
 
     _GPU = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     vram = torch.cuda.get_device_properties(0).total_memory / (1024**3) if torch.cuda.is_available() else 0.0
-    pipe = ZImagePipeline.from_pretrained("Tongyi-MAI/Z-Image-Turbo", torch_dtype=torch.bfloat16)
+    stop_evt = threading.Event()
+    threading.Thread(target=_watch_hf_download, args=(stop_evt,), daemon=True).start()
+    try:
+        pipe = ZImagePipeline.from_pretrained("Tongyi-MAI/Z-Image-Turbo", torch_dtype=torch.bfloat16)
+    finally:
+        stop_evt.set()
     _STAGE = "Moving to GPU"
     pipe.to("cuda") if vram >= 22 else (pipe.enable_model_cpu_offload() if torch.cuda.is_available() else None)
     pipe.vae.enable_tiling()

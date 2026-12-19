@@ -81,15 +81,13 @@ def main() -> None:
     args = p.parse_args()
 
     hub, caps, node_id = Hub(args.hub, args.token), ["mac", "zimage"], "mac-zimage"
-    alive = True
-    signal.signal(signal.SIGINT, lambda *_: globals().__setitem__("_stop", True))
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: sys.exit(0))
 
     print(f"[mac-switch] online id={node_id} hub={args.hub}", flush=True)
     last_hb = 0.0
 
-    while alive:
+    while True:
         now = time.monotonic()
         if now - last_hb >= 10:
             try:

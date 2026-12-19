@@ -194,43 +194,63 @@ class ColabService:
             )
             os.chmod(cf_bin, 0o755)
 
-        proc = subprocess.Popen(
-            [cf_bin, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{self.port}"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-        atexit.register(lambda: proc.poll() is None and proc.terminate())
-        assert proc.stdout is not None
-        tunnel_url = ""
-        pat = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
-        for line in proc.stdout:
-            m = pat.search(line)
-            if m:
-                tunnel_url = m.group(0)
-                print(f"[{self.service_id}] tunnel ready: {tunnel_url}", flush=True)
-                break
-        if not tunnel_url:
-            raise RuntimeError("Failed to obtain trycloudflare.com URL")
+        def start_cf() -> tuple[subprocess.Popen, str]:
+            proc = subprocess.Popen(
+                [cf_bin, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{self.port}"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+            )
+            atexit.register(lambda p=proc: p.poll() is None and p.terminate())
+            assert proc.stdout is not None
+            url = ""
+            pat = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
+            for line in proc.stdout:
+                m = pat.search(line)
+                if m:
+                    url = m.group(0)
+                    print(f"[{self.service_id}] tunnel ready: {url}", flush=True)
+                    break
+            if not url:
+                raise RuntimeError("Failed to obtain trycloudflare.com URL")
+            threading.Thread(target=lambda s=proc.stdout: [None for _ in s], daemon=True).start()
+            return proc, url
 
-        # Drain cloudflared output in background so pipe buffer never blocks
-        threading.Thread(target=lambda: [None for _ in proc.stdout], daemon=True).start()
+        state: dict[str, Any] = {}
+        state["proc"], state["url"] = start_cf()
+
+        def register_once() -> bool:
+            body = json.dumps({"id": self.service_id, "url": state["url"], "meta": self.meta_fn()}).encode()
+            hdrs = {"Content-Type": "application/json", "User-Agent": "colab-tunnel/2.0"}
+            if self.hub_token:
+                hdrs["Authorization"] = f"Bearer {self.hub_token}"
+            urllib.request.urlopen(
+                urllib.request.Request(f"{self.hub_url}/api/tunnel", data=body, headers=hdrs, method="POST"),
+                timeout=15,
+            ).read()
+            return True
+
+        # Register immediately so launch.py gets instant deterministic confirmation
+        for _ in range(3):
+            try:
+                register_once()
+                print(f"[{self.service_id}] tunnel registered", flush=True)
+                break
+            except Exception as exc:
+                print(f"[{self.service_id}] initial register retry: {exc}", file=sys.stderr, flush=True)
+                time.sleep(2)
 
         def heartbeat() -> None:
             while True:
+                time.sleep(20)
                 try:
-                    body = json.dumps({"id": self.service_id, "url": tunnel_url, "meta": self.meta_fn()}).encode()
-                    hdrs = {"Content-Type": "application/json", "User-Agent": "colab-tunnel/2.0"}
-                    if self.hub_token:
-                        hdrs["Authorization"] = f"Bearer {self.hub_token}"
-                    urllib.request.urlopen(
-                        urllib.request.Request(f"{self.hub_url}/api/tunnel", data=body, headers=hdrs, method="POST"),
-                        timeout=15,
-                    ).read()
+                    if state["proc"].poll() is not None:
+                        print(f"[{self.service_id}] cloudflared exited, restarting...", file=sys.stderr, flush=True)
+                        state["proc"], state["url"] = start_cf()
+                    register_once()
                 except Exception as exc:
                     print(f"[{self.service_id}] heartbeat error: {exc}", file=sys.stderr, flush=True)
-                time.sleep(20)
 
         threading.Thread(target=heartbeat, daemon=True).start()
 
