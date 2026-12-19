@@ -115,6 +115,8 @@
         align-items: center;
         gap: 7px;
         max-width: calc(100vw - 32px);
+        max-height: 88px;
+        overflow: hidden;
         word-break: break-word;
       }
 
@@ -1018,11 +1020,13 @@
 
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
-        $("toastText").textContent = msg;
+        const lines = String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean);
+        const summary = (lines[lines.length - 1] || String(msg || "")).slice(0, 110);
+        $("toastText").textContent = summary;
         $("toastDot").className = `dot ${state}`.trim();
         $("toastWrap").classList.add("show");
         if (!sticky) {
-          toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2200);
+          toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2600);
         }
       }
 
