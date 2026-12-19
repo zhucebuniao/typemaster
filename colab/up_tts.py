@@ -58,7 +58,7 @@ if not os.path.isdir(repo):
     print("[stage] Cloning breeze-tts & pip install", flush=True)
     subprocess.check_call(["git", "clone", "--depth", "1", "https://github.com/breezeblue-ai/breeze-tts.git", repo])
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-r", f"{repo}/requirements.txt"])
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "huggingface_hub", "soundfile"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "soundfile"])
 if not os.path.isdir(model_dir) or not os.listdir(model_dir):
     from huggingface_hub import snapshot_download
     print("[stage] Downloading Breeze-TTS-2 weights", flush=True)
