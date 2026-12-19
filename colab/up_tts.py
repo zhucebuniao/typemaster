@@ -65,7 +65,7 @@ print("[setup] breeze-tts ready.", flush=True)
         tf.write(setup_code)
         setup_script = tf.name
     try:
-        run(["colab", "exec", "-s", args.session, "-f", setup_script])
+        run(["colab", "exec", "-s", args.session, "--timeout", "0", "-f", setup_script])
     finally:
         os.remove(setup_script)
 
@@ -90,7 +90,7 @@ with open("/content/breeze_tts.log") as f:
         tf.write(launch_code)
         launch_script = tf.name
     try:
-        run(["colab", "exec", "-s", args.session, "-f", launch_script])
+        run(["colab", "exec", "-s", args.session, "--timeout", "0", "-f", launch_script])
     finally:
         os.remove(launch_script)
 

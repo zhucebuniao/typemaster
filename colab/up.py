@@ -59,7 +59,7 @@ def main() -> None:
         tf.write(install_code)
         install_script = tf.name
     try:
-        run(["colab", "exec", "-s", args.session, "-f", install_script])
+        run(["colab", "exec", "-s", args.session, "--timeout", "0", "-f", install_script])
     finally:
         os.remove(install_script)
 
@@ -87,7 +87,7 @@ with open("/content/server.log") as f:
         tf.write(launch_code)
         launch_script = tf.name
     try:
-        run(["colab", "exec", "-s", args.session, "-f", launch_script])
+        run(["colab", "exec", "-s", args.session, "--timeout", "0", "-f", launch_script])
     finally:
         os.remove(launch_script)
 
