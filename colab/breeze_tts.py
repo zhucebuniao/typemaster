@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Breeze-TTS-2 service plugin for Colab (L4 / T4)."""
+
+from __future__ import annotations
+
+import base64
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from base import ColabService
+
+REPO_DIR = Path(os.environ.get("BREEZE_REPO_DIR", "/content/breeze-tts"))
+MODEL_DIR = Path(os.environ.get("BREEZE_MODEL_DIR", "/content/breeze-tts-2"))
+REF_DIR = Path("/tmp/tts_refs")
+REF_DIR.mkdir(parents=True, exist_ok=True)
+if str(REPO_DIR) not in sys.path:
+    sys.path.insert(0, str(REPO_DIR))
+
+_RT = _TOK = _ATOK = _MODEL = None
+_GPU = "unknown"
+_STAGE = "Starting"
+_LOCK = threading.Lock()
+
+
+def ensure_rt():
+    global _RT, _TOK, _ATOK, _MODEL, _GPU, _STAGE
+    if _RT is not None:
+        return _RT
+    _STAGE = "Loading Breeze-TTS-2"
+    import torch
+    from breeze_infer.runtime import load_runtime, resolve_device, update_generation_config_for_breeze
+    from models.fast_streaming import FastBreezeStreamingRuntime, FastStreamingConfig
+
+    _GPU = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
+    tok, model, atok = load_runtime(MODEL_DIR, device=resolve_device(), attn_implementation="eager")
+    update_generation_config_for_breeze(model)
+    cfg = FastStreamingConfig(max_new_tokens=1500, max_seq_len=2048, fast_all=False, repetition_penalty=1.1)
+    _TOK, _MODEL, _ATOK = tok, model, atok
+    _RT = FastBreezeStreamingRuntime(model, atok, cfg, tokenizer=tok)
+    _STAGE = "Ready"
+    return _RT
+
+
+def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
+    import soundfile as sf
+    from breeze_infer.runtime import set_all_seeds
+    from breeze_infer.templates import get_template, prepare_inputs, select_template_name
+
+    text = str(body.get("text") or "").strip()
+    if not text:
+        raise ValueError("text is required")
+    inst = str(body.get("instruction") or "").strip() or None
+    cfg_scale = float(body.get("cfg_scale") if body.get("cfg_scale") is not None else (4.0 if inst else 1.0))
+    seed_raw = body.get("seed")
+    seed = int(seed_raw) if seed_raw is not None and str(seed_raw).strip() != "" else int(time.time() * 1000) % (2**31 - 1)
+
+    ref_b64, ref_text = body.get("ref_audio_b64"), str(body.get("ref_text") or "").strip()
+    ref_path: Path | None = None
+    if ref_b64:
+        if not ref_text:
+            raise ValueError("ref_text is required with ref_audio")
+        ext = str(body.get("ref_audio_ext") or ".wav")
+        ref_path = REF_DIR / f"ref_{tid}{ext if ext.startswith('.') else '.' + ext}"
+        ref_path.write_bytes(base64.b64decode(ref_b64))
+
+    try:
+        with _LOCK:
+            if _RT is None:
+                prog("Loading model", None)
+            rt = ensure_rt()
+            t0 = time.perf_counter()
+            prog("Preparing inputs", None)
+            req: dict[str, Any] = {"id": tid, "text": text, "speaker": "S0"}
+            if inst:
+                req["instruction"] = inst
+            if ref_path:
+                req.update(ref_audio_path=str(ref_path), ref_text=ref_text)
+
+            tpl = select_template_name(req)
+            eff_cfg = 1.0 if tpl == "tts_plain" else max(0.1, cfg_scale)
+            set_all_seeds(seed)
+            inputs = prepare_inputs(_TOK, _ATOK, _MODEL, [req], get_template(tpl), guidance_scale=eff_cfg, guidance_scale_ref=None, guidance_scale_ins=None)
+
+            fname = f"tts_{int(time.time() * 1000)}_{tid[:6]}.wav"
+            out_path = Path("/content/tts_outputs") / fname
+            frames, last_t = 0, 0.0
+            prog("Synthesizing 0.0s", None)
+            with sf.SoundFile(out_path, mode="w", samplerate=rt.sample_rate, channels=1, subtype="PCM_16") as wf:
+                for chunk in rt.iter_audio_chunks(inputs, request_id=tid, seed=seed):
+                    wf.write(chunk.audio)
+                    frames += len(chunk.audio)
+                    if time.monotonic() - last_t >= 0.25:
+                        prog(f"Synthesizing {frames / max(1, rt.sample_rate):.1f}s", None)
+                        last_t = time.monotonic()
+
+            elapsed = round(time.perf_counter() - t0, 2)
+            dur = round(frames / max(1, rt.sample_rate), 2)
+    finally:
+        if ref_path and ref_path.exists():
+            ref_path.unlink(missing_ok=True)
+
+    return {
+        "id": tid, "filename": fname, "audio_path": f"/api/service/tts/files/{fname}",
+        "text": text, "instruction": inst, "cloned": bool(ref_b64), "cfg_scale": eff_cfg,
+        "seed": seed, "duration_s": dur, "gpu_elapsed_s": elapsed, "created_at": int(time.time() * 1000),
+    }
+
+
+def preload_rt() -> None:
+    with _LOCK:
+        ensure_rt()
+
+
+if __name__ == "__main__":
+    ColabService(
+        service_id=os.environ.get("SERVICE_ID", "tts"),
+        port=int(os.environ.get("PORT", "7861")),
+        output_dir="/content/tts_outputs",
+        run_task=run_tts,
+        preload=preload_rt,
+        meta_fn=lambda: {"model": "Breeze-TTS-2", "gpu": _GPU, "model_loaded": _RT is not None, "stage": _STAGE},
+    ).serve()

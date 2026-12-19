@@ -5,1626 +5,638 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
-    <title>Z-Image</title>
+    <title>Hybrid Studio</title>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #F2F2F7;
-        --surface: #FFFFFF;
-        --glass: rgba(255, 255, 255, 0.74);
-        --glass-border: rgba(255, 255, 255, 0.72);
-        --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.08), inset 0 0.5px 0 rgba(255, 255, 255, 0.9);
-        --sep: rgba(60, 60, 67, 0.14);
-        --fill: rgba(120, 120, 128, 0.12);
-        --fill-strong: rgba(120, 120, 128, 0.22);
-        --label: #000000;
-        --label-2: rgba(60, 60, 67, 0.62);
-        --label-3: rgba(60, 60, 67, 0.34);
-        --blue: #007AFF;
-        --green: #34C759;
-        --orange: #FF9500;
-        --red: #FF3B30;
-        --scrim: rgba(0, 0, 0, 0.32);
-        --spring: cubic-bezier(0.32, 0.72, 0, 1);
+        --bg: #F2F2F7; --surface: #FFF; --glass: rgba(255,255,255,.74);
+        --glass-border: rgba(255,255,255,.72);
+        --glass-shadow: 0 8px 28px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.9);
+        --sep: rgba(60,60,67,.14); --fill: rgba(120,120,128,.12); --fill-2: rgba(120,120,128,.22);
+        --label: #000; --label-2: rgba(60,60,67,.62); --label-3: rgba(60,60,67,.34);
+        --blue: #007AFF; --green: #34C759; --orange: #FF9500; --red: #FF3B30;
+        --scrim: rgba(0,0,0,.32); --spring: cubic-bezier(.32,.72,0,1);
         --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
         --mono: ui-monospace, "SF Mono", Menlo, monospace;
       }
-
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #000000;
-          --surface: #1C1C1E;
-          --glass: rgba(36, 36, 40, 0.72);
-          --glass-border: rgba(255, 255, 255, 0.14);
-          --glass-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
-          --sep: rgba(84, 84, 88, 0.48);
-          --fill: rgba(120, 120, 128, 0.24);
-          --fill-strong: rgba(120, 120, 128, 0.36);
-          --label: #FFFFFF;
-          --label-2: rgba(235, 235, 245, 0.62);
-          --label-3: rgba(235, 235, 245, 0.3);
-          --blue: #0A84FF;
-          --green: #30D158;
-          --orange: #FF9F0A;
-          --red: #FF453A;
-          --scrim: rgba(0, 0, 0, 0.58);
+          --bg: #000; --surface: #1C1C1E; --glass: rgba(36,36,40,.72);
+          --glass-border: rgba(255,255,255,.14);
+          --glass-shadow: 0 12px 32px rgba(0,0,0,.48), inset 0 .5px 0 rgba(255,255,255,.18);
+          --sep: rgba(84,84,88,.48); --fill: rgba(120,120,128,.24); --fill-2: rgba(120,120,128,.36);
+          --label: #FFF; --label-2: rgba(235,235,245,.62); --label-3: rgba(235,235,245,.3);
+          --blue: #0A84FF; --green: #30D158; --orange: #FF9F0A; --red: #FF453A;
+          --scrim: rgba(0,0,0,.58);
         }
       }
-
-      *, *::before, *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      html, body {
-        min-height: 100%;
-        background: var(--bg);
-        color: var(--label);
-        font-family: var(--font);
-        font-size: 15px;
-        line-height: 1.45;
-        -webkit-font-smoothing: antialiased;
-        overflow-x: hidden;
-      }
-
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+      html, body { min-height: 100%; background: var(--bg); color: var(--label); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
       .hidden { display: none !important; }
       .tabular { font-variant-numeric: tabular-nums; }
+      .glass { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); border: .5px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+      button { font: inherit; border: none; background: none; color: inherit; cursor: pointer; user-select: none; transition: transform .16s var(--spring), opacity .16s; }
+      button:active:not(:disabled) { transform: scale(.96); }
+      button:disabled { opacity: .36; cursor: not-allowed; }
+      .sub { font: 12px var(--mono); color: var(--label-2); }
 
-      .glass {
-        background: var(--glass);
-        -webkit-backdrop-filter: saturate(180%) blur(24px);
-        backdrop-filter: saturate(180%) blur(24px);
-        border: 0.5px solid var(--glass-border);
-        box-shadow: var(--glass-shadow);
-      }
-
-      button {
-        font-family: inherit;
-        border: none;
-        background: none;
-        color: inherit;
-        cursor: pointer;
-        user-select: none;
-        transition: transform 0.16s var(--spring), opacity 0.16s ease, background 0.16s ease;
-      }
-
-      button:active:not(:disabled) { transform: scale(0.96); }
-      button:disabled { opacity: 0.36; cursor: not-allowed; }
-
-      /* ─── Toast Pill ─── */
-      .toast-wrap {
-        position: fixed;
-        bottom: calc(20px + env(safe-area-inset-bottom));
-        left: 50%;
-        transform: translateX(-50%) translateY(14px);
-        z-index: 95;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.22s var(--spring), transform 0.3s var(--spring);
-      }
+      /* Toast */
+      .toast-wrap { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(14px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
       .toast-wrap.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-      .toast-pill {
-        border-radius: 20px;
-        padding: 8px 14px;
-        font-size: 13px;
-        font-weight: 500;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        max-width: calc(100vw - 32px);
-        max-height: 88px;
-        overflow: hidden;
-        word-break: break-word;
-      }
-
-      .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--label-3);
-        flex-shrink: 0;
-      }
-      .dot.ok { background: var(--green); }
-      .dot.warn { background: var(--orange); }
-      .dot.err { background: var(--red); }
-
-      @keyframes pulse {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.42; transform: scale(0.8); }
-      }
+      .toast-pill { border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; max-width: calc(100vw - 32px); max-height: 88px; overflow: hidden; word-break: break-word; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--label-3); flex-shrink: 0; }
+      .dot.ok { background: var(--green); } .dot.warn { background: var(--orange); } .dot.err { background: var(--red); }
+      @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .42; transform: scale(.8); } }
       .dot.pulse { animation: pulse 1.2s ease-in-out infinite; }
 
-      /* ─── Lock Screen ─── */
-      .lock-screen {
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-      }
-
-      .lock-card {
-        width: 100%;
-        max-width: 320px;
-        border-radius: 28px;
-        padding: 28px 22px 22px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-      }
-
-      .lock-card.shake { animation: ios-shake 0.34s var(--spring); }
-      @keyframes ios-shake {
-        0%, 100% { transform: translateX(0); }
-        25% { transform: translateX(-8px); }
-        55% { transform: translateX(7px); }
-        80% { transform: translateX(-4px); }
-      }
-
-      .glyph {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        background: var(--blue);
-        color: #fff;
-        display: grid;
-        place-items: center;
-      }
-
-      .ios-input {
-        width: 100%;
-        height: 44px;
-        border-radius: 14px;
-        border: 0.5px solid var(--sep);
-        background: var(--fill);
-        color: var(--label);
-        font-family: inherit;
-        font-size: 16px;
-        padding: 0 14px;
-        outline: none;
-        text-align: center;
-      }
+      /* Lock */
+      .lock-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+      .lock-card { width: 100%; max-width: 320px; border-radius: 28px; padding: 28px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      .lock-card.shake { animation: shake .34s var(--spring); }
+      @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 55%{transform:translateX(7px)} 80%{transform:translateX(-4px)} }
+      .glyph { width: 48px; height: 48px; border-radius: 14px; background: var(--blue); color: #fff; display: grid; place-items: center; }
+      .ios-input { width: 100%; height: 44px; border-radius: 14px; border: .5px solid var(--sep); background: var(--fill); color: var(--label); font: 16px var(--font); padding: 0 14px; text-align: center; outline: none; }
       .ios-input:focus { border-color: var(--blue); background: var(--surface); }
 
-      .btn-primary {
-        width: 100%;
-        height: 48px;
-        border-radius: 999px;
-        background: var(--blue);
-        color: #fff;
-        font-size: 16px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        position: relative;
-        overflow: hidden;
-      }
+      /* Primary Progress Button */
+      .btn-primary { width: 100%; height: 48px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden; }
+      .btn-primary.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.24); transition: width .28s var(--spring); }
+      .btn-primary > span { position: relative; z-index: 1; }
 
-      .btn-primary.has-progress::before {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 0;
-        width: var(--pct, 0%);
-        background: rgba(255, 255, 255, 0.24);
-        transition: width 0.28s var(--spring);
-      }
+      /* Studio Shell */
+      .app { min-height: 100dvh; max-width: 980px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; }
+      .mode-switch { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--fill); padding: 3px; border-radius: 999px; }
+      .mode-btn { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--label-2); }
+      .mode-btn.active { background: var(--surface); color: var(--label); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+      .status-pill { height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+      .studio { flex: 1; display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; align-content: start; }
 
-      .btn-primary > span {
-        position: relative;
-        z-index: 1;
-      }
-
-      /* ─── Single-Screen Studio ─── */
-      .app {
-        min-height: 100dvh;
-        max-width: 980px;
-        margin: 0 auto;
-        padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-
-      .topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        height: 40px;
-      }
-
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 20px;
-        font-weight: 700;
-        letter-spacing: -0.025em;
-      }
-
-      .brand-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 3.5px;
-        background: var(--blue);
-      }
-
-      .mode-switch {
-        display: inline-grid;
-        grid-template-columns: 1fr 1fr;
-        background: var(--fill);
-        padding: 3px;
-        border-radius: 999px;
-      }
-
-      .mode-btn {
-        height: 28px;
-        padding: 0 14px;
-        border-radius: 999px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--label-2);
-      }
-
-      .mode-btn.active {
-        background: var(--surface);
-        color: var(--label);
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      }
-
-      .audio-stage {
-        background: var(--surface);
-        border-radius: 24px;
-        padding: 20px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-
-      .audio-stage audio {
-        width: 100%;
-        height: 44px;
-      }
-
-      .clip-list {
-        background: var(--surface);
-        border-radius: 20px;
-        overflow: hidden;
-      }
-
-      .clip-row {
-        width: 100%;
-        padding: 12px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        text-align: left;
-        position: relative;
-      }
-
-      .clip-row + .clip-row::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 16px;
-        right: 0;
-        height: 0.5px;
-        background: var(--sep);
-      }
-
-      .clip-row.active { color: var(--blue); }
-
-      .clip-text {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 14px;
-      }
-
-      .style-input {
-        width: 100%;
-        height: 40px;
-        border-radius: 14px;
-        border: none;
-        background: var(--surface);
-        color: var(--label);
-        font-family: inherit;
-        font-size: 14px;
-        padding: 0 14px;
-        outline: none;
-      }
-      .style-input::placeholder { color: var(--label-3); }
-
-      .l4-pill {
-        height: 34px;
-        padding: 0 12px;
-        border-radius: 999px;
-        font-size: 13px;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-      }
-
-      /* Main Layout */
-      .studio {
-        flex: 1;
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 16px;
-        align-items: start;
-        align-content: start;
-      }
-
-      /* Stage & Filmstrip */
-      .stage-col {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        min-width: 0;
-      }
-
-      .stage {
-        background: var(--surface);
-        border-radius: 24px;
-        min-height: 260px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        position: relative;
-      }
-
-      .stage img {
-        width: 100%;
-        max-height: 58dvh;
-        object-fit: contain;
-        display: block;
-        cursor: zoom-in;
-      }
-
-      .stage-empty {
-        color: var(--label-3);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        padding: 40px 24px;
-      }
-
-      .stage-overlay-btn {
-        position: absolute;
-        right: 12px;
-        bottom: 12px;
-        height: 34px;
-        padding: 0 12px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        text-decoration: none;
-        color: var(--label);
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-
-      .filmstrip {
-        display: flex;
-        gap: 8px;
-        overflow-x: auto;
-        padding: 2px 0;
-        scrollbar-width: none;
-      }
+      /* Stage & Media */
+      .stage-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+      .stage, .audio-stage { background: var(--surface); border-radius: 24px; overflow: hidden; position: relative; }
+      .stage { min-height: 240px; display: flex; align-items: center; justify-content: center; }
+      .stage img { width: 100%; max-height: 58dvh; object-fit: contain; display: block; cursor: zoom-in; }
+      .stage-empty { color: var(--label-3); display: grid; place-items: center; padding: 32px; }
+      .stage-save { position: absolute; right: 12px; bottom: 12px; height: 34px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--label); display: inline-flex; align-items: center; }
+      .audio-stage { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+      .audio-stage audio { width: 100%; height: 44px; }
+      .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
       .filmstrip::-webkit-scrollbar { display: none; }
-
-      .thumb {
-        width: 56px;
-        height: 56px;
-        flex-shrink: 0;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 2px solid transparent;
-        background: var(--surface);
-      }
+      .thumb { width: 56px; height: 56px; flex-shrink: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--surface); }
       .thumb.active { border-color: var(--blue); }
       .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-      /* Composer */
-      .composer {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
+      /* Composer & Controls */
+      .composer { display: flex; flex-direction: column; gap: 12px; }
+      .prompt-card { background: var(--surface); border-radius: 22px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+      .prompt-input { width: 100%; min-height: 88px; border: none; background: transparent; color: var(--label); font: 16px/1.5 var(--font); resize: none; outline: none; }
+      .prompt-input::placeholder, .style-input::placeholder { color: var(--label-3); }
+      .prompt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: .5px solid var(--sep); }
+      .chip { height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(0,122,255,.12); color: var(--blue); font: 500 12px var(--mono); }
+      .seed-inline { display: inline-flex; align-items: center; gap: 4px; color: var(--label-3); font: 12px var(--mono); margin-left: auto; }
+      .seed-inline input { width: 78px; border: none; background: transparent; color: var(--label-2); font: 12px var(--mono); text-align: right; outline: none; }
+      .style-input { width: 100%; height: 40px; border-radius: 14px; border: none; background: var(--surface); color: var(--label); font: 14px var(--font); padding: 0 14px; outline: none; }
+      .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .pill-ctrl { height: 36px; padding: 0 12px; border-radius: 12px; background: var(--surface); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+      .pill-ctrl.active { color: var(--blue); }
+      .pill-ctrl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+      .segmented { display: grid; grid-template-columns: repeat(4,1fr); background: var(--fill); padding: 3px; border-radius: 12px; flex: 1; min-width: 196px; }
+      .seg-btn { height: 30px; border-radius: 9px; font-size: 12px; font-weight: 500; color: var(--label-2); }
+      .seg-btn.active { background: var(--surface); color: var(--label); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+      .custom-size { background: var(--surface); border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--mono); color: var(--label-3); }
+      .custom-size input { width: 72px; height: 32px; border-radius: 9px; border: .5px solid var(--sep); background: var(--fill); color: var(--label); font: 14px var(--mono); text-align: center; outline: none; }
+      .slider-row { background: var(--surface); border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
+      input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 999px; background: var(--fill-2); outline: none; }
+      input[type="range"].ios-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
 
-      .prompt-card {
-        background: var(--surface);
-        border-radius: 22px;
-        padding: 14px 16px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .prompt-input {
-        width: 100%;
-        min-height: 88px;
-        border: none;
-        background: transparent;
-        color: var(--label);
-        font-family: inherit;
-        font-size: 16px;
-        line-height: 1.5;
-        resize: none;
-        outline: none;
-      }
-      .prompt-input::placeholder { color: var(--label-3); }
-
-      .prompt-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding-top: 8px;
-        border-top: 0.5px solid var(--sep);
-      }
-
-      .chip {
-        height: 28px;
-        padding: 0 10px;
-        border-radius: 999px;
-        background: rgba(0, 122, 255, 0.12);
-        color: var(--blue);
-        font-family: var(--mono);
-        font-size: 12px;
-        font-weight: 500;
-      }
-
-      .seed-inline {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        color: var(--label-3);
-        font-family: var(--mono);
-        font-size: 12px;
-        margin-left: auto;
-      }
-
-      .seed-inline input {
-        width: 78px;
-        border: none;
-        background: transparent;
-        color: var(--label-2);
-        font-family: var(--mono);
-        font-size: 12px;
-        text-align: right;
-        outline: none;
-      }
-
-      /* Compact Controls Strip */
-      .controls-bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .lora-pill {
-        height: 36px;
-        padding: 0 12px;
-        border-radius: 12px;
-        background: var(--surface);
-        font-size: 13px;
-        font-weight: 500;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        max-width: 100%;
-        min-width: 0;
-      }
-
-      .lora-pill.active { color: var(--blue); }
-
-      .lora-pill-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        max-width: 140px;
-      }
-
-      .segmented {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        background: var(--fill);
-        padding: 3px;
-        border-radius: 12px;
-        flex: 1;
-        min-width: 196px;
-      }
-
-      .seg-btn {
-        height: 30px;
-        border-radius: 9px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--label-2);
-      }
-
-      .seg-btn.active {
-        background: var(--surface);
-        color: var(--label);
-        font-weight: 600;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      }
-
-      .custom-size {
-        background: var(--surface);
-        border-radius: 14px;
-        padding: 8px 14px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        font-family: var(--mono);
-        color: var(--label-3);
-      }
-
-      .custom-size input {
-        width: 72px;
-        height: 32px;
-        border-radius: 9px;
-        border: 0.5px solid var(--sep);
-        background: var(--fill);
-        color: var(--label);
-        font-family: var(--mono);
-        font-size: 14px;
-        text-align: center;
-        outline: none;
-      }
-
-      /* ─── Bottom Sheets ─── */
-      .backdrop {
-        position: fixed;
-        inset: 0;
-        background: transparent;
-        z-index: 80;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        visibility: hidden;
-        pointer-events: none;
-        transition: background 0.22s ease, visibility 0.22s ease;
-      }
-      .backdrop.open {
-        background: var(--scrim);
-        visibility: visible;
-        pointer-events: auto;
-      }
-
-      .sheet {
-        width: 100%;
-        max-width: 480px;
-        max-height: 76dvh;
-        background: var(--bg);
-        border-radius: 28px 28px 0 0;
-        padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        transform: translateY(100%);
-        transition: transform 0.32s var(--spring);
-      }
+      /* Lists & Sheets */
+      .list { background: var(--surface); border-radius: 20px; overflow: hidden; }
+      .row { width: 100%; min-height: 46px; padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; position: relative; }
+      .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: .5px; background: var(--sep); }
+      .row:active:not(:disabled) { background: var(--fill); transform: none; }
+      .row.active { color: var(--blue); }
+      .clip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+      .backdrop { position: fixed; inset: 0; background: transparent; z-index: 80; display: flex; align-items: flex-end; justify-content: center; visibility: hidden; pointer-events: none; transition: background .22s, visibility .22s; }
+      .backdrop.open { background: var(--scrim); visibility: visible; pointer-events: auto; }
+      .sheet { width: 100%; max-width: 480px; max-height: 76dvh; background: var(--bg); border-radius: 28px 28px 0 0; padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .32s var(--spring); }
       .backdrop.open .sheet { transform: translateY(0); }
+      .grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-3); margin: 0 auto; }
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+      .sheet-title { font-size: 16px; font-weight: 600; }
+      .icon-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
+      .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
-      .grabber {
-        width: 36px;
-        height: 5px;
-        border-radius: 999px;
-        background: var(--label-3);
-        margin: 0 auto;
-      }
-
-      .sheet-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 2px 4px;
-      }
-
-      .sheet-title {
-        font-size: 16px;
-        font-weight: 600;
-      }
-
-      .icon-btn {
-        width: 32px;
-        height: 32px;
-        border-radius: 999px;
-        background: var(--fill);
-        color: var(--label);
-        display: grid;
-        place-items: center;
-      }
-
-      .sheet-list {
-        background: var(--surface);
-        border-radius: 20px;
-        overflow: hidden;
-      }
-
-      .sheet-scroll {
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      .sheet-row {
-        width: 100%;
-        min-height: 48px;
-        padding: 12px 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        text-align: left;
-        position: relative;
-      }
-
-      .sheet-row + .sheet-row::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 16px;
-        right: 0;
-        height: 0.5px;
-        background: var(--sep);
-      }
-
-      .sheet-row:active:not(:disabled) { background: var(--fill); transform: none; }
-
-      .slider-row {
-        background: var(--surface);
-        border-radius: 16px;
-        padding: 10px 14px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      input[type="range"].ios-slider {
-        -webkit-appearance: none;
-        appearance: none;
-        flex: 1;
-        height: 4px;
-        border-radius: 999px;
-        background: var(--fill-strong);
-        outline: none;
-      }
-
-      input[type="range"].ios-slider::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #fff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
-      }
-
-      .sub {
-        font-size: 12px;
-        color: var(--label-2);
-        font-family: var(--mono);
-      }
-
-      /* ─── Full-Screen Lightbox ─── */
-      .lightbox {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.94);
-        z-index: 100;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
-      }
-
-      .lb-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      .lb-pill {
-        height: 36px;
-        padding: 0 14px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.16);
-        -webkit-backdrop-filter: blur(20px);
-        backdrop-filter: blur(20px);
-        color: #fff;
-        font-size: 14px;
-        font-weight: 600;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-      }
-
-      .lb-stage {
-        flex: 1;
-        min-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 12px 0;
-      }
-
-      .lb-stage img {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: contain;
-        border-radius: 12px;
-      }
-
-      .lb-meta {
-        color: rgba(255, 255, 255, 0.68);
-        font-size: 12px;
-        font-family: var(--mono);
-        text-align: center;
-      }
+      /* Lightbox */
+      .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 100; display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+      .lb-bar { display: flex; align-items: center; justify-content: space-between; }
+      .lb-pill { height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
+      .lb-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px 0; }
+      .lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
+      .lb-meta { color: rgba(255,255,255,.68); font: 12px var(--mono); text-align: center; }
 
       @media (min-width: 820px) {
-        .studio {
-          grid-template-columns: 380px 1fr;
-          gap: 24px;
-        }
-        .composer { order: 1; }
-        .stage-col { order: 2; }
-        .stage { min-height: 460px; }
-        .stage img { max-height: 74dvh; }
+        .studio { grid-template-columns: 380px 1fr; gap: 24px; }
+        .composer { order: 1; } .stage-col { order: 2; }
+        .stage { min-height: 460px; } .stage img { max-height: 74dvh; }
         .sheet { border-radius: 28px; margin-bottom: 24px; }
       }
     </style>
   </head>
   <body>
-    <!-- Toast -->
-    <div id="toastWrap" class="toast-wrap">
-      <div class="toast-pill glass">
-        <span id="toastDot" class="dot"></span>
-        <span id="toastText"></span>
-      </div>
-    </div>
+    <div id="toastWrap" class="toast-wrap"><div class="toast-pill glass"><span id="toastDot" class="dot"></span><span id="toastText"></span></div></div>
 
-    <!-- Lock -->
     <div id="lockScreen" class="lock-screen">
       <form id="lockForm" class="lock-card glass">
-        <div class="glyph" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-          </svg>
-        </div>
+        <div class="glyph"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div>
         <input id="tokenInput" class="ios-input" type="password" placeholder="Token" autocomplete="off" required />
-        <button type="submit" class="btn-primary">Unlock</button>
+        <button type="submit" class="btn-primary"><span>Unlock</span></button>
       </form>
     </div>
 
-    <!-- Single-Screen App -->
     <div id="appShell" class="app hidden">
       <header class="topbar">
-        <div class="mode-switch" role="tablist" aria-label="Mode">
+        <div class="mode-switch" role="tablist">
           <button type="button" class="mode-btn active" data-mode="image">Image</button>
           <button type="button" class="mode-btn" data-mode="tts">TTS</button>
         </div>
-        <button id="l4Pill" type="button" class="l4-pill glass" aria-label="GPU control">
-          <span id="l4Dot" class="dot"></span>
-          <span id="l4Text">L4</span>
-        </button>
+        <button id="statusPill" type="button" class="status-pill glass"><span id="statusDot" class="dot"></span><span id="statusText">L4</span></button>
       </header>
 
       <main id="imageStudio" class="studio">
-        <!-- Stage + Filmstrip -->
         <section class="stage-col">
-          <div id="stage" class="stage">
-            <div class="stage-empty">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
-              </svg>
-            </div>
-          </div>
+          <div id="stage" class="stage"><div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div></div>
           <div id="filmstrip" class="filmstrip hidden"></div>
         </section>
-
-        <!-- Composer -->
         <form id="genForm" class="composer">
           <div class="prompt-card">
             <textarea id="promptInput" class="prompt-input" placeholder="Prompt..." required></textarea>
             <div class="prompt-foot">
               <button id="triggerChip" type="button" class="chip hidden"></button>
-              <label class="seed-inline">
-                <span>#</span>
-                <input id="seedInput" class="tabular" type="number" placeholder="seed" />
-              </label>
+              <label class="seed-inline"><span>#</span><input id="seedInput" class="tabular" type="number" placeholder="seed" /></label>
             </div>
           </div>
-
           <div class="controls-bar">
-            <button id="loraBtn" type="button" class="lora-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
-              <span id="loraBtnText" class="lora-pill-name">LoRA</span>
+            <button id="loraBtn" type="button" class="pill-ctrl">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              <span id="loraBtnText" class="pill-ctrl-name">LoRA</span>
             </button>
-
-            <div class="segmented" role="radiogroup" aria-label="Aspect">
+            <div class="segmented">
               <button type="button" class="seg-btn active" data-size="768x1344">9:16</button>
               <button type="button" class="seg-btn" data-size="1024x1024">1:1</button>
               <button type="button" class="seg-btn" data-size="1344x768">16:9</button>
               <button type="button" class="seg-btn" data-size="custom">⋯</button>
             </div>
           </div>
-
           <div id="customSizeRow" class="custom-size hidden">
-            <input id="customW" class="tabular" type="number" min="256" max="2048" step="16" value="768" aria-label="Width" />
+            <input id="customW" class="tabular" type="number" min="256" max="2048" step="16" value="768" />
             <span>×</span>
-            <input id="customH" class="tabular" type="number" min="256" max="2048" step="16" value="1344" aria-label="Height" />
+            <input id="customH" class="tabular" type="number" min="256" max="2048" step="16" value="1344" />
           </div>
-
-          <button id="genBtn" type="submit" class="btn-primary">Generate</button>
+          <button id="genBtn" type="submit" class="btn-primary"><span>Generate</span></button>
         </form>
       </main>
 
-      <!-- TTS Studio (Breeze-TTS-2) -->
       <main id="ttsStudio" class="studio hidden">
         <section class="stage-col">
-          <div id="audioStage" class="audio-stage">
-            <div class="stage-empty" style="padding: 20px 0">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13" />
-                <circle cx="6" cy="18" r="3" />
-                <circle cx="18" cy="16" r="3" />
-              </svg>
-            </div>
-          </div>
-          <div id="clipList" class="clip-list hidden"></div>
+          <div id="audioStage" class="audio-stage"><div class="stage-empty" style="padding:18px 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div></div>
+          <div id="clipList" class="list hidden"></div>
         </section>
-
         <form id="ttsForm" class="composer">
           <div class="prompt-card">
             <textarea id="ttsText" class="prompt-input" placeholder="Text..." required></textarea>
             <div class="prompt-foot">
               <div style="display:flex;gap:6px">
-                <button type="button" class="chip cue-chip" data-cue="[笑]">[笑]</button>
-                <button type="button" class="chip cue-chip" data-cue="[叹气]">[叹气]</button>
-                <button type="button" class="chip cue-chip" data-cue="(laugh)">(laugh)</button>
+                <button type="button" class="chip cue" data-cue="[笑]">[笑]</button>
+                <button type="button" class="chip cue" data-cue="[叹气]">[叹气]</button>
+                <button type="button" class="chip cue" data-cue="(laugh)">(laugh)</button>
               </div>
-              <label class="seed-inline">
-                <span>#</span>
-                <input id="ttsSeed" class="tabular" type="number" placeholder="seed" />
-              </label>
+              <label class="seed-inline"><span>#</span><input id="ttsSeed" class="tabular" type="number" placeholder="seed" /></label>
             </div>
           </div>
-
-          <input id="ttsInstruction" class="style-input" type="text" placeholder="Voice style (optional)" />
-
+          <input id="ttsStyle" class="style-input" type="text" placeholder="Voice style (optional)" />
           <div class="controls-bar">
-            <button id="cloneBtn" type="button" class="lora-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              </svg>
-              <span id="cloneBtnText" class="lora-pill-name">Clone</span>
+            <button id="cloneBtn" type="button" class="pill-ctrl">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              <span id="cloneBtnText" class="pill-ctrl-name">Clone</span>
             </button>
-
-            <div class="slider-row" style="flex: 1; padding: 6px 12px; border-radius: 12px">
+            <div class="slider-row" style="flex:1">
               <span class="sub">CFG</span>
-              <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" aria-label="CFG scale" />
-              <span id="cfgVal" class="sub tabular" style="min-width: 24px; text-align: right">4.0</span>
+              <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" />
+              <span id="cfgVal" class="sub tabular" style="min-width:24px;text-align:right">4.0</span>
             </div>
           </div>
-
-          <button id="speakBtn" type="submit" class="btn-primary">Speak</button>
+          <button id="speakBtn" type="submit" class="btn-primary"><span>Speak</span></button>
         </form>
       </main>
     </div>
 
-    <!-- Bottom Sheet: Voice Clone -->
-    <div id="cloneBackdrop" class="backdrop">
-      <div class="sheet" role="dialog" aria-label="Voice Clone">
-        <div class="grabber"></div>
-        <div class="sheet-head">
-          <span class="sheet-title">Voice Clone</span>
-          <button id="clearCloneBtn" type="button" class="sub" style="color: var(--red)">Clear</button>
-        </div>
-        <div class="sheet-list" style="padding: 14px; display: flex; flex-direction: column; gap: 12px">
-          <input id="refAudioInput" type="file" accept="audio/*" style="font-size: 13px; color: var(--label-2)" />
-          <textarea id="refTextInput" class="prompt-input" style="min-height: 64px; font-size: 14px; border-top: 0.5px solid var(--sep); padding-top: 10px" placeholder="Exact transcript of reference audio..."></textarea>
-        </div>
-        <button id="doneCloneBtn" type="button" class="btn-primary">Done</button>
-      </div>
-    </div>
+    <div id="loraSheet" class="backdrop"><div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-head"><span class="sheet-title">LoRA</span><button id="refreshLorasBtn" type="button" class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button></div>
+      <div class="slider-row"><input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" /><span id="scaleVal" class="sub tabular" style="min-width:34px;text-align:right">0.80</span></div>
+      <div class="sheet-scroll"><div id="loraList" class="list"></div></div>
+    </div></div>
 
-    <!-- Bottom Sheet: LoRA + Strength -->
-    <div id="loraBackdrop" class="backdrop">
-      <div class="sheet" role="dialog" aria-label="LoRA">
-        <div class="grabber"></div>
-        <div class="sheet-head">
-          <span class="sheet-title">LoRA</span>
-          <button id="refreshLorasBtn" type="button" class="icon-btn" aria-label="Refresh">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <polyline points="21 3 21 9 15 9" />
-            </svg>
-          </button>
-        </div>
-        <div class="slider-row">
-          <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" aria-label="LoRA strength" />
-          <span id="scaleVal" class="sub tabular" style="min-width: 34px; text-align: right">0.80</span>
-        </div>
-        <div class="sheet-scroll">
-          <div id="loraList" class="sheet-list"></div>
-        </div>
+    <div id="cloneSheet" class="backdrop"><div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-head"><span class="sheet-title">Voice Clone</span><button id="clearCloneBtn" type="button" class="sub" style="color:var(--red)">Clear</button></div>
+      <div class="list" style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <input id="refAudioInput" type="file" accept="audio/*" style="font-size:13px;color:var(--label-2)" />
+        <textarea id="refTextInput" class="prompt-input" style="min-height:64px;font-size:14px;border-top:.5px solid var(--sep);padding-top:10px" placeholder="Exact transcript of reference audio..."></textarea>
       </div>
-    </div>
+      <button id="doneCloneBtn" type="button" class="btn-primary"><span>Done</span></button>
+    </div></div>
 
-    <!-- Bottom Sheet: L4 Power & Lock -->
-    <div id="powerBackdrop" class="backdrop">
-      <div class="sheet" role="dialog" aria-label="GPU Control">
-        <div class="grabber"></div>
-        <div class="sheet-head">
-          <span id="powerTitle" class="sheet-title">L4</span>
-          <span id="powerSub" class="sub">Offline</span>
-        </div>
-        <div class="sheet-list">
-          <button id="startL4Btn" type="button" class="sheet-row" style="color: var(--blue); font-weight: 600">
-            <span>Start L4</span>
-          </button>
-          <button id="stopL4Btn" type="button" class="sheet-row" style="color: var(--red); font-weight: 600">
-            <span>Stop L4</span>
-          </button>
-          <button id="lockBtn" type="button" class="sheet-row" style="color: var(--label-2)">
-            <span>Lock</span>
-          </button>
-        </div>
+    <div id="powerSheet" class="backdrop"><div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-head"><span id="powerTitle" class="sheet-title">L4</span><span id="powerSub" class="sub">Offline</span></div>
+      <div class="list">
+        <button id="startBtn" type="button" class="row" style="color:var(--blue);font-weight:600"></button>
+        <button id="stopBtn" type="button" class="row" style="color:var(--red);font-weight:600"></button>
+        <button id="lockBtn" type="button" class="row" style="color:var(--label-2)">Lock</button>
       </div>
-    </div>
+    </div></div>
 
-    <!-- Full-Screen Lightbox -->
     <div id="lightbox" class="lightbox hidden">
-      <div class="lb-bar">
-        <button id="lbClose" type="button" class="lb-pill">✕</button>
-        <a id="lbDownload" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a>
-      </div>
-      <div class="lb-stage">
-        <img id="lbImg" alt="" />
-      </div>
+      <div class="lb-bar"><button id="lbClose" type="button" class="lb-pill">✕</button><a id="lbSave" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a></div>
+      <div class="lb-stage"><img id="lbImg" alt="" /></div>
       <div id="lbMeta" class="lb-meta"></div>
     </div>
 
     <script>
       const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
-      const STEPS = 9;
+      const $ = (id) => document.getElementById(id);
+      const el = (tag, props = {}, ...kids) => {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) {
+          if (k === "style") Object.assign(n.style, v);
+          else if (k === "class") n.className = v;
+          else if (k.startsWith("on")) n[k] = v;
+          else n[k] = v;
+        }
+        kids.forEach((c) => c != null && n.append(c));
+        return n;
+      };
 
-      let token = localStorage.getItem(TOKEN_KEY) || "";
-      let mode = "image";
-      let selectedSize = "768x1344";
-      let selectedLora = "";
-      let loras = [];
-      let colabOnline = false;
-      let ttsOnline = false;
-      let macOnline = false;
-      let gallery = [];
-      let activeId = null;
-      let clips = [];
-      let activeClipId = null;
-      let refAudioB64 = "";
-      let refAudioExt = ".wav";
-      let refAudioName = "";
-      let busy = false;
-      let lorasLoaded = false;
-      let lorasLoading = false;
-      let ttsHistoryLoaded = false;
+      const S = {
+        token: localStorage.getItem(TOKEN_KEY) || "",
+        mode: "image", size: "768x1344", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
+        services: {}, macOnline: false, busy: false,
+        gallery: [], activeImg: null, clips: [], activeClip: null, ttsLoaded: false,
+        refB64: "", refExt: ".wav", refName: "",
+      };
       let toastTimer = null;
 
-      const $ = (id) => document.getElementById(id);
+      const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
+      const isOnline = (id) => Boolean(S.services[id]?.online);
 
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
         const lines = String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean);
-        const summary = (lines[lines.length - 1] || String(msg || "")).slice(0, 110);
-        $("toastText").textContent = summary;
+        $("toastText").textContent = (lines.at(-1) || String(msg || "")).slice(0, 110);
         $("toastDot").className = `dot ${state}`.trim();
         $("toastWrap").classList.add("show");
-        if (!sticky) {
-          toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2600);
-        }
+        if (!sticky) toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2600);
       }
 
       async function api(path, opts = {}) {
-        const h = { ...(opts.headers || {}) };
-        if (token) h["Authorization"] = `Bearer ${token}`;
-        const res = await fetch(`${HUB}${path}`, { ...opts, headers: h });
-        if (res.status === 401) {
-          lockUI(true);
-          throw new Error("Unauthorized");
-        }
+        const headers = { ...(opts.headers || {}), ...(S.token ? { Authorization: `Bearer ${S.token}` } : {}) };
+        const res = await fetch(`${HUB}${path}`, { ...opts, headers });
+        if (res.status === 401) { lock(true); throw new Error("Unauthorized"); }
         if (!res.ok) {
-          let msg = `HTTP ${res.status}`;
-          try { msg = (await res.json()).error || msg; } catch {}
-          throw new Error(msg);
+          let m = `HTTP ${res.status}`;
+          try { m = (await res.json()).error || m; } catch {}
+          throw new Error(m);
         }
         return res.json();
       }
 
-      function imgUrl(path) {
-        return `${HUB}${path}?token=${encodeURIComponent(token)}`;
-      }
-
       function setBusy(v) {
-        busy = v;
-        $("genBtn").disabled = v || !colabOnline;
-        $("speakBtn").disabled = v || !ttsOnline;
-        $("refreshLorasBtn").disabled = v || !colabOnline;
-        $("startL4Btn").disabled = v || !macOnline;
-        $("stopL4Btn").disabled = v || !macOnline;
+        S.busy = v;
+        $("genBtn").disabled = v || !isOnline("colab");
+        $("speakBtn").disabled = v || !isOnline("tts");
+        $("refreshLorasBtn").disabled = v || !isOnline("colab");
+        $("startBtn").disabled = v || !S.macOnline;
+        $("stopBtn").disabled = v || !S.macOnline;
       }
 
-      function renderClips() {
-        const active = clips.find((c) => c.id === activeClipId) || clips[0];
-        const stage = $("audioStage");
-        if (!active || !active.audio_path) {
-          stage.innerHTML = `<div class="stage-empty" style="padding:20px 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>`;
-          $("clipList").classList.add("hidden");
-          return;
-        }
-        activeClipId = active.id;
-        const url = imgUrl(active.audio_path);
-        const meta = [
-          active.duration_s != null ? `${active.duration_s}s` : "",
-          active.gpu_elapsed_s != null ? `gen ${active.gpu_elapsed_s}s` : "",
-          active.cloned ? "clone" : "",
-        ].filter(Boolean).join(" · ");
-        stage.innerHTML = `
-          <audio controls preload="metadata" src="${url}"></audio>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-            <span class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${meta}</span>
-            <a class="sub" style="color:var(--blue);text-decoration:none;font-weight:600" href="${url}" download="${active.filename || 'breeze.wav'}">Save</a>
-          </div>
-        `;
-
-        const list = $("clipList");
-        if (clips.length > 1) {
-          list.innerHTML = "";
-          for (const c of clips) {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = `clip-row ${c.id === activeClipId ? "active" : ""}`;
-            b.innerHTML = `<span class="clip-text">${c.text || c.filename}</span><span class="sub">${c.duration_s ?? ""}s</span>`;
-            b.onclick = () => { activeClipId = c.id; renderClips(); };
-            list.appendChild(b);
-          }
-          list.classList.remove("hidden");
-        } else {
-          list.classList.add("hidden");
-        }
-      }
-
-      async function loadTtsHistory() {
-        if (!ttsOnline) return;
-        try {
-          const data = await api("/api/service/tts/history");
-          ttsHistoryLoaded = true;
-          const items = data.items || [];
-          if (items.length !== clips.length || items[0]?.id !== clips[0]?.id) {
-            clips = items;
-            renderClips();
-          }
-        } catch {}
-      }
-
-      function syncPowerUI(services = {}) {
-        const dot = $("l4Dot");
-        const isImg = mode === "image";
-        const svc = isImg ? (services.colab || { online: colabOnline }) : (services.tts || { online: ttsOnline });
-        $("l4Text").textContent = isImg ? "L4" : "TTS";
-        $("startL4Btn").textContent = isImg ? "Start L4" : "Start TTS (L4)";
-        $("stopL4Btn").textContent = isImg ? "Stop L4" : "Stop TTS";
-        if (svc.online) {
-          const loaded = svc.meta?.model_loaded;
-          dot.className = loaded ? "dot ok" : "dot warn pulse";
-          $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
-          $("powerSub").textContent = loaded ? "Ready" : (svc.meta?.stage || "Loading");
-        } else {
-          dot.className = "dot err";
-          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
-          $("powerSub").textContent = macOnline ? "Offline" : "Mac offline";
-        }
-      }
-
-      function lockUI(shake = false) {
-        token = "";
-        lorasLoaded = false;
-        lorasLoading = false;
+      function lock(shake = false) {
+        S.token = ""; S.lorasLoaded = S.lorasLoading = S.ttsLoaded = false;
         localStorage.removeItem(TOKEN_KEY);
-        $("powerBackdrop").classList.remove("open");
+        document.querySelectorAll(".backdrop").forEach((b) => b.classList.remove("open"));
         $("appShell").classList.add("hidden");
         $("lockScreen").classList.remove("hidden");
         $("tokenInput").value = "";
-        if (shake) {
-          const c = $("lockForm");
-          c.classList.remove("shake");
-          void c.offsetWidth;
-          c.classList.add("shake");
-        }
+        if (shake) { const c = $("lockForm"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); }
         $("tokenInput").focus();
       }
 
-      function unlockUI() {
-        $("lockScreen").classList.add("hidden");
-        $("appShell").classList.remove("hidden");
-      }
-
-      function updateLoraUI() {
-        const cur = loras.find((l) => l.gdrive_uri === selectedLora);
-        const btn = $("loraBtn");
-        btn.classList.toggle("active", Boolean(cur));
-        $("loraBtnText").textContent = cur ? cur.name.replace(/\.safetensors$/, "") : "LoRA";
-        const chip = $("triggerChip");
-        if (cur && cur.trigger_word) {
-          chip.textContent = `+ ${cur.trigger_word}`;
-          chip.classList.remove("hidden");
+      function syncPower() {
+        const isImg = S.mode === "image";
+        const svc = S.services[isImg ? "colab" : "tts"];
+        $("statusText").textContent = isImg ? "L4" : "TTS";
+        $("startBtn").textContent = isImg ? "Start L4" : "Start TTS (L4)";
+        $("stopBtn").textContent = isImg ? "Stop L4" : "Stop TTS";
+        if (svc?.online) {
+          const ok = svc.meta?.model_loaded;
+          $("statusDot").className = ok ? "dot ok" : "dot warn pulse";
+          $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
+          $("powerSub").textContent = ok ? "Ready" : (svc.meta?.stage || "Loading");
         } else {
-          chip.classList.add("hidden");
+          $("statusDot").className = "dot err";
+          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
+          $("powerSub").textContent = S.macOnline ? "Offline" : "Mac offline";
         }
       }
 
-      function renderLoraSheet() {
+      function renderLoras() {
+        const cur = S.loras.find((l) => l.gdrive_uri === S.lora);
+        $("loraBtn").classList.toggle("active", Boolean(cur));
+        $("loraBtnText").textContent = cur ? cur.name.replace(/\.safetensors$/, "") : "LoRA";
+        $("triggerChip").textContent = cur?.trigger_word ? `+ ${cur.trigger_word}` : "";
+        $("triggerChip").classList.toggle("hidden", !cur?.trigger_word);
+
         const list = $("loraList");
-        list.innerHTML = "";
-        const rows = [{ gdrive_uri: "", name: "Base", size_mb: null, trigger_word: "" }, ...loras];
-        for (const item of rows) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "sheet-row";
-          const checked = item.gdrive_uri === selectedLora;
+        list.replaceChildren();
+        for (const item of [{ gdrive_uri: "", name: "Base" }, ...S.loras]) {
           const meta = [item.size_mb ? `${item.size_mb} MB` : "", item.trigger_word || ""].filter(Boolean).join(" · ");
-          btn.innerHTML = `
-            <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.name.replace(/\.safetensors$/, "")}</span>
-              ${meta ? `<span class="sub">${meta}</span>` : ""}
-            </div>
-            ${checked ? `<span style="color:var(--blue);font-weight:700">✓</span>` : ""}
-          `;
-          btn.onclick = () => {
-            selectedLora = item.gdrive_uri;
-            updateLoraUI();
-            $("loraBackdrop").classList.remove("open");
-          };
-          list.appendChild(btn);
+          const info = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px", minWidth: "0" } },
+            el("span", { textContent: item.name.replace(/\.safetensors$/, ""), style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }),
+            meta ? el("span", { class: "sub", textContent: meta }) : null
+          );
+          list.append(el("button", {
+            type: "button", class: "row",
+            onclick: () => { S.lora = item.gdrive_uri; renderLoras(); $("loraSheet").classList.remove("open"); },
+          }, info, item.gdrive_uri === S.lora ? el("span", { textContent: "✓", style: { color: "var(--blue)", fontWeight: "700" } }) : null));
         }
       }
 
       function openLightbox(item) {
-        const url = imgUrl(item.image_path);
-        $("lbImg").src = url;
-        $("lbDownload").href = url;
-        $("lbMeta").textContent = [
-          item.width && item.height ? `${item.width}×${item.height}` : "",
-          item.seed != null ? `#${item.seed}` : "",
-          item.gpu_elapsed_s != null ? `${item.gpu_elapsed_s}s` : "",
-        ].filter(Boolean).join(" · ");
+        const url = mediaUrl(item.image_path);
+        $("lbImg").src = url; $("lbSave").href = url;
+        $("lbMeta").textContent = [item.width && `${item.width}×${item.height}`, item.seed != null && `#${item.seed}`, item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`].filter(Boolean).join(" · ");
         $("lightbox").classList.remove("hidden");
       }
 
       function renderStage() {
-        const active = gallery.find((x) => x.id === activeId) || gallery[0];
+        const active = S.gallery.find((x) => x.id === S.activeImg) || S.gallery[0];
         const stage = $("stage");
-        if (!active || !active.image_path) {
-          stage.innerHTML = `<div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div>`;
-          $("filmstrip").classList.add("hidden");
-          return;
-        }
-        activeId = active.id;
-        const url = imgUrl(active.image_path);
-        stage.innerHTML = `
-          <img src="${url}" alt="" />
-          <a class="stage-overlay-btn glass" href="${url}" target="_blank" rel="noopener noreferrer">Save</a>
-        `;
-        stage.querySelector("img").onclick = () => openLightbox(active);
-
+        if (!active?.image_path) return;
+        S.activeImg = active.id;
+        const url = mediaUrl(active.image_path);
+        stage.replaceChildren(
+          el("img", { src: url, alt: "", onclick: () => openLightbox(active) }),
+          el("a", { class: "stage-save glass", href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Save" })
+        );
         const strip = $("filmstrip");
-        if (gallery.length > 1) {
-          strip.innerHTML = "";
-          for (const item of gallery) {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = `thumb ${item.id === activeId ? "active" : ""}`;
-            b.innerHTML = `<img src="${imgUrl(item.image_path)}" alt="" loading="lazy" />`;
-            b.onclick = () => { activeId = item.id; renderStage(); };
-            strip.appendChild(b);
+        strip.replaceChildren();
+        strip.classList.toggle("hidden", S.gallery.length <= 1);
+        if (S.gallery.length > 1) {
+          for (const item of S.gallery) {
+            strip.append(el("button", {
+              type: "button", class: `thumb ${item.id === S.activeImg ? "active" : ""}`,
+              onclick: () => { S.activeImg = item.id; renderStage(); },
+            }, el("img", { src: mediaUrl(item.image_path), loading: "lazy", alt: "" })));
           }
-          strip.classList.remove("hidden");
-        } else {
-          strip.classList.add("hidden");
         }
       }
 
-      async function waitForJob(jobId, label) {
+      function renderClips() {
+        const active = S.clips.find((c) => c.id === S.activeClip) || S.clips[0];
+        if (!active?.audio_path) return;
+        S.activeClip = active.id;
+        const url = mediaUrl(active.audio_path);
+        const meta = [active.duration_s != null && `${active.duration_s}s`, active.gpu_elapsed_s != null && `gen ${active.gpu_elapsed_s}s`, active.cloned && "clone"].filter(Boolean).join(" · ");
+        $("audioStage").replaceChildren(
+          el("audio", { controls: true, preload: "metadata", src: url }),
+          el("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" } },
+            el("span", { class: "sub", textContent: meta }),
+            el("a", { class: "sub", href: url, download: active.filename || "breeze.wav", textContent: "Save", style: { color: "var(--blue)", textDecoration: "none", fontWeight: "600" } })
+          )
+        );
+        const list = $("clipList");
+        list.replaceChildren();
+        list.classList.toggle("hidden", S.clips.length <= 1);
+        if (S.clips.length > 1) {
+          for (const c of S.clips) {
+            list.append(el("button", {
+              type: "button", class: `row ${c.id === S.activeClip ? "active" : ""}`,
+              onclick: () => { S.activeClip = c.id; renderClips(); },
+            }, el("span", { class: "clip-text", textContent: c.text || c.filename }), el("span", { class: "sub", textContent: `${c.duration_s ?? ""}s` })));
+          }
+        }
+      }
+
+      async function runAsyncTask(btn, idleLabel, createPath, pollPrefix, body, useBar) {
+        setBusy(true);
+        if (useBar) { btn.classList.add("has-progress"); btn.style.setProperty("--pct", "4%"); }
         const t0 = Date.now();
-        while (true) {
-          const { job } = await api(`/api/jobs/${jobId}`);
-          const stage = job.result?.stage || label;
-          toast(`${stage} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
-          if (job.status === "completed") return job;
-          if (job.status === "failed") throw new Error(job.error || "Failed");
-          await new Promise((r) => setTimeout(r, 1500));
+        let stage = "Queued";
+        const renderBtn = () => btn.replaceChildren(el("span", { textContent: `${stage} · ${Math.floor((Date.now() - t0) / 1000)}s` }));
+        renderBtn();
+        const tick = setInterval(renderBtn, 500);
+        try {
+          const { task_id } = await api(createPath, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          while (true) {
+            const st = await api(`${pollPrefix}/${task_id}`);
+            if (st.stage) { stage = st.stage; renderBtn(); }
+            if (useBar && typeof st.progress === "number") btn.style.setProperty("--pct", `${Math.max(4, Math.round(st.progress * 100))}%`);
+            if (st.status === "completed") return st.result;
+            if (st.status === "failed") throw new Error(st.error || "Failed");
+            await new Promise((r) => setTimeout(r, 600));
+          }
+        } finally {
+          clearInterval(tick);
+          btn.classList.remove("has-progress");
+          btn.style.removeProperty("--pct");
+          btn.replaceChildren(el("span", { textContent: idleLabel }));
+          setBusy(false);
         }
       }
 
       async function dispatchMac(type, payload, label) {
-        $("powerBackdrop").classList.remove("open");
+        $("powerSheet").classList.remove("open");
         setBusy(true);
+        const t0 = Date.now();
         try {
           toast(`${label}…`, "warn pulse", true);
-          const { job } = await api("/api/jobs", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type, target_capability: "zimage", payload }),
-          });
-          return await waitForJob(job.id, label);
-        } finally {
-          setBusy(false);
-        }
+          const { job } = await api("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, target_capability: "zimage", payload }) });
+          while (true) {
+            const { job: j } = await api(`/api/jobs/${job.id}`);
+            toast(`${j.result?.stage || label} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
+            if (j.status === "completed") return j;
+            if (j.status === "failed") throw new Error(j.error || "Failed");
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        } finally { setBusy(false); }
       }
 
       async function loadLoras() {
-        if (!colabOnline || lorasLoading) return;
-        lorasLoading = true;
-        setBusy(true);
+        if (!isOnline("colab") || S.lorasLoading) return;
+        S.lorasLoading = true; setBusy(true);
         try {
-          const data = await api("/api/colab/loras");
-          loras = data.loras || [];
-          lorasLoaded = true;
-          updateLoraUI();
-          renderLoraSheet();
-        } catch (err) {
-          toast(err.message, "err");
-        } finally {
-          lorasLoading = false;
-          setBusy(false);
-        }
+          S.loras = (await api("/api/colab/loras")).loras || [];
+          S.lorasLoaded = true;
+          renderLoras();
+        } catch (e) { toast(e.message, "err"); }
+        finally { S.lorasLoading = false; setBusy(false); }
       }
 
-      async function loadHistory() {
-        if (!colabOnline) return;
+      async function poll() {
+        if (!S.token || document.hidden) return;
         try {
-          const data = await api("/api/colab/history");
-          const items = data.items || [];
-          if (items.length !== gallery.length || items[0]?.id !== gallery[0]?.id) {
-            gallery = items;
-            renderStage();
-          }
-        } catch {}
-      }
-
-      let lastServices = {};
-
-      async function pollState() {
-        if (!token) return;
-        try {
-          const [tunnel, { nodes }] = await Promise.all([api("/api/tunnel"), api("/api/nodes")]);
-          const wasOnline = colabOnline;
-          lastServices = tunnel.services || {};
-          colabOnline = Boolean(tunnel.online);
-          ttsOnline = Boolean(lastServices.tts?.online);
-          macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
-
-          syncPowerUI(lastServices);
-
-          if (!busy) setBusy(false);
-          if (colabOnline && !lorasLoaded && !lorasLoading && !busy) {
+          const [t, { nodes }] = await Promise.all([api("/api/tunnel"), api("/api/nodes")]);
+          S.services = t.services || {};
+          S.macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
+          syncPower();
+          if (!S.busy) setBusy(false);
+          if (isOnline("colab") && !S.lorasLoaded && !S.lorasLoading && !S.busy) {
             loadLoras();
-            loadHistory();
-          } else if (colabOnline && !wasOnline) {
-            loadHistory();
+            api("/api/colab/history").then((d) => { S.gallery = d.items || []; renderStage(); }).catch(() => {});
           }
-          if (ttsOnline && !ttsHistoryLoaded) {
-            loadTtsHistory();
+          if (isOnline("tts") && !S.ttsLoaded) {
+            S.ttsLoaded = true;
+            api("/api/service/tts/history").then((d) => { S.clips = d.items || []; renderClips(); }).catch(() => { S.ttsLoaded = false; });
           }
         } catch {}
       }
 
-      $("lockForm").onsubmit = async (e) => {
-        e.preventDefault();
-        token = $("tokenInput").value.trim();
-        if (!token) return;
-        try {
-          await api("/api/tunnel");
-          localStorage.setItem(TOKEN_KEY, token);
-          unlockUI();
-          await pollState();
-        } catch {}
+      // Bindings
+      const bindSheet = (btnId, sheetId, onOpen) => {
+        $(btnId).onclick = () => { onOpen?.(); $(sheetId).classList.add("open"); };
+        $(sheetId).onclick = (e) => e.target === $(sheetId) && $(sheetId).classList.remove("open");
       };
+      bindSheet("statusPill", "powerSheet");
+      bindSheet("loraBtn", "loraSheet", renderLoras);
+      bindSheet("cloneBtn", "cloneSheet");
 
-      $("l4Pill").onclick = () => $("powerBackdrop").classList.add("open");
-      $("powerBackdrop").onclick = (e) => {
-        if (e.target === $("powerBackdrop")) $("powerBackdrop").classList.remove("open");
-      };
+      document.querySelectorAll(".mode-btn").forEach((b) => (b.onclick = () => {
+        S.mode = b.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach((x) => x.classList.toggle("active", x === b));
+        $("imageStudio").classList.toggle("hidden", S.mode !== "image");
+        $("ttsStudio").classList.toggle("hidden", S.mode !== "tts");
+        syncPower();
+      }));
 
-      $("loraBtn").onclick = () => {
-        renderLoraSheet();
-        $("loraBackdrop").classList.add("open");
-      };
-      $("loraBackdrop").onclick = (e) => {
-        if (e.target === $("loraBackdrop")) $("loraBackdrop").classList.remove("open");
-      };
+      document.querySelectorAll(".seg-btn").forEach((b) => (b.onclick = () => {
+        S.size = b.dataset.size;
+        document.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+        $("customSizeRow").classList.toggle("hidden", S.size !== "custom");
+      }));
+
+      document.querySelectorAll(".cue").forEach((b) => (b.onclick = () => {
+        const t = $("ttsText");
+        t.value = t.value ? `${t.value} ${b.dataset.cue}` : b.dataset.cue;
+        t.focus();
+      }));
 
       $("refreshLorasBtn").onclick = loadLoras;
-      $("scaleRange").oninput = () => { $("scaleVal").textContent = Number($("scaleRange").value).toFixed(2); };
-
-      document.querySelectorAll(".seg-btn").forEach((btn) => {
-        btn.onclick = () => {
-          selectedSize = btn.dataset.size;
-          document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          $("customSizeRow").classList.toggle("hidden", selectedSize !== "custom");
-        };
-      });
-
+      $("scaleRange").oninput = () => ($("scaleVal").textContent = Number($("scaleRange").value).toFixed(2));
+      $("cfgRange").oninput = () => ($("cfgVal").textContent = Number($("cfgRange").value).toFixed(1));
       $("triggerChip").onclick = () => {
-        const cur = loras.find((l) => l.gdrive_uri === selectedLora);
-        if (!cur || !cur.trigger_word) return;
+        const tw = S.loras.find((l) => l.gdrive_uri === S.lora)?.trigger_word;
+        if (!tw) return;
         const p = $("promptInput");
-        if (!p.value.includes(cur.trigger_word)) {
-          p.value = p.value ? `${cur.trigger_word}, ${p.value}` : cur.trigger_word;
-        }
+        if (!p.value.includes(tw)) p.value = p.value ? `${tw}, ${p.value}` : tw;
         p.focus();
       };
-
       $("lbClose").onclick = () => $("lightbox").classList.add("hidden");
-      $("lightbox").onclick = (e) => {
-        if (e.target === $("lightbox") || e.target.classList.contains("lb-stage")) {
-          $("lightbox").classList.add("hidden");
-        }
-      };
+      $("lightbox").onclick = (e) => (e.target === $("lightbox") || e.target.classList.contains("lb-stage")) && $("lightbox").classList.add("hidden");
+      $("lockBtn").onclick = () => lock();
 
-      $("lockBtn").onclick = () => lockUI();
-
-      document.querySelectorAll(".mode-btn").forEach((btn) => {
-        btn.onclick = () => {
-          mode = btn.dataset.mode;
-          document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
-          $("imageStudio").classList.toggle("hidden", mode !== "image");
-          $("ttsStudio").classList.toggle("hidden", mode !== "tts");
-          syncPowerUI(lastServices);
-        };
-      });
-
-      document.querySelectorAll(".cue-chip").forEach((btn) => {
-        btn.onclick = () => {
-          const t = $("ttsText");
-          t.value = t.value ? `${t.value} ${btn.dataset.cue}` : btn.dataset.cue;
-          t.focus();
-        };
-      });
-
-      $("cfgRange").oninput = () => { $("cfgVal").textContent = Number($("cfgRange").value).toFixed(1); };
-      $("cloneBtn").onclick = () => $("cloneBackdrop").classList.add("open");
-      $("cloneBackdrop").onclick = (e) => {
-        if (e.target === $("cloneBackdrop")) $("cloneBackdrop").classList.remove("open");
-      };
-      $("doneCloneBtn").onclick = () => {
-        $("cloneBtn").classList.toggle("active", Boolean(refAudioB64));
-        $("cloneBtnText").textContent = refAudioName ? refAudioName.replace(/\.[^.]+$/, "") : "Clone";
-        $("cloneBackdrop").classList.remove("open");
-      };
-      $("clearCloneBtn").onclick = () => {
-        refAudioB64 = "";
-        refAudioName = "";
-        $("refAudioInput").value = "";
-        $("refTextInput").value = "";
-        $("cloneBtn").classList.remove("active", false);
-        $("cloneBtnText").textContent = "Clone";
-      };
       $("refAudioInput").onchange = () => {
         const f = $("refAudioInput").files?.[0];
         if (!f) return;
-        refAudioName = f.name;
-        const dotIdx = f.name.lastIndexOf(".");
-        refAudioExt = dotIdx >= 0 ? f.name.slice(dotIdx) : ".wav";
-        const reader = new FileReader();
-        reader.onload = () => {
-          const res = String(reader.result || "");
-          refAudioB64 = res.includes(",") ? res.split(",", 2)[1] : "";
-        };
-        reader.readAsDataURL(f);
+        S.refName = f.name;
+        S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
+        const r = new FileReader();
+        r.onload = () => { S.refB64 = String(r.result || "").split(",")[1] || ""; };
+        r.readAsDataURL(f);
+      };
+      $("doneCloneBtn").onclick = () => {
+        $("cloneBtn").classList.toggle("active", Boolean(S.refB64));
+        $("cloneBtnText").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "Clone";
+        $("cloneSheet").classList.remove("open");
+      };
+      $("clearCloneBtn").onclick = () => {
+        S.refB64 = S.refName = ""; $("refAudioInput").value = $("refTextInput").value = "";
+        $("cloneBtn").classList.remove("active"); $("cloneBtnText").textContent = "Clone";
       };
 
-      $("ttsForm").onsubmit = async (e) => {
-        e.preventDefault();
-        const text = $("ttsText").value.trim();
-        if (!text || !ttsOnline) return;
-        const instruction = $("ttsInstruction").value.trim();
-        const cfg_scale = Number($("cfgRange").value);
-        const seedRaw = $("ttsSeed").value.trim();
-        const ref_text = $("refTextInput").value.trim();
-        if (refAudioB64 && !ref_text) {
-          toast("Ref transcript required", "err");
-          return;
-        }
-
-        setBusy(true);
-        const btn = $("speakBtn");
-        const t0 = Date.now();
-        let curStage = "Queued";
-        btn.innerHTML = `<span>${curStage} · 0s</span>`;
-        const ticker = setInterval(() => {
-          btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
-        }, 500);
+      $("startBtn").onclick = async () => {
+        const isImg = S.mode === "image";
         try {
-          const { task_id } = await api("/api/service/tts/tasks", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              text,
-              instruction: instruction || null,
-              cfg_scale,
-              seed: seedRaw ? Number(seedRaw) : null,
-              ref_audio_b64: refAudioB64 || null,
-              ref_audio_ext: refAudioExt,
-              ref_text: ref_text || null,
-            }),
-          });
-          while (true) {
-            const st = await api(`/api/service/tts/tasks/${task_id}`);
-            if (st.stage) {
-              curStage = st.stage;
-              btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
-            }
-            if (st.status === "completed") {
-              const item = st.result;
-              activeClipId = item.id;
-              clips = [item, ...clips.filter((c) => c.id !== item.id)];
-              renderClips();
-              toast(`${item.duration_s}s audio`, "ok");
-              break;
-            }
-            if (st.status === "failed") throw new Error(st.error || "TTS failed");
-            await new Promise((r) => setTimeout(r, 600));
-          }
-        } catch (err) {
-          toast(err.message, "err");
-        } finally {
-          clearInterval(ticker);
-          btn.textContent = "Speak";
-          setBusy(false);
-        }
-      };
-
-      $("startL4Btn").onclick = async () => {
-        const isImg = mode === "image";
-        try {
-          if (isImg) {
-            await dispatchMac("zimage_init", { session: "zimage", gpu: "L4" }, "Starting L4");
-          } else {
-            await dispatchMac("tts_init", { session: "breeze-tts", gpu: "L4" }, "Starting TTS");
-          }
-          await pollState();
+          await dispatchMac(isImg ? "zimage_init" : "tts_init", { session: isImg ? "zimage" : "breeze-tts", gpu: "L4" }, isImg ? "Starting L4" : "Starting TTS");
+          await poll();
           toast(isImg ? "L4 Ready" : "TTS Ready", "ok");
-        } catch (err) {
-          toast(err.message, "err");
-        }
+        } catch (e) { toast(e.message, "err"); }
       };
-
-      $("stopL4Btn").onclick = async () => {
-        const isImg = mode === "image";
+      $("stopBtn").onclick = async () => {
+        const isImg = S.mode === "image";
         try {
-          if (isImg) {
-            await dispatchMac("zimage_stop", { session: "zimage" }, "Stopping L4");
-            colabOnline = false;
-            lorasLoaded = false;
-          } else {
-            await dispatchMac("tts_stop", { session: "breeze-tts" }, "Stopping TTS");
-            ttsOnline = false;
-            ttsHistoryLoaded = false;
-          }
-          await pollState();
+          await dispatchMac(isImg ? "zimage_stop" : "tts_stop", { session: isImg ? "zimage" : "breeze-tts" }, isImg ? "Stopping L4" : "Stopping TTS");
+          if (isImg) S.lorasLoaded = false; else S.ttsLoaded = false;
+          await poll();
           toast(isImg ? "L4 Stopped" : "TTS Stopped", "ok");
-        } catch (err) {
-          toast(err.message, "err");
-        }
+        } catch (e) { toast(e.message, "err"); }
       };
 
       $("genForm").onsubmit = async (e) => {
         e.preventDefault();
         const prompt = $("promptInput").value.trim();
-        if (!prompt || !colabOnline) return;
-
-        let width, height;
-        if (selectedSize === "custom") {
-          const snap = (v, fb) => Math.max(256, Math.min(2048, Math.round((Number(v) || fb) / 16) * 16));
-          width = snap($("customW").value, 768);
-          height = snap($("customH").value, 1344);
-          $("customW").value = String(width);
-          $("customH").value = String(height);
-        } else {
-          [width, height] = selectedSize.split("x").map(Number);
-        }
-
-        const seedRaw = $("seedInput").value.trim();
-        const lora_scale = Number($("scaleRange").value);
-
-        setBusy(true);
-        const btn = $("genBtn");
-        btn.classList.add("has-progress");
-        btn.style.setProperty("--pct", "4%");
-        const t0 = Date.now();
-        let curStage = "Queued";
-        btn.innerHTML = `<span>${curStage} · 0s</span>`;
-        const ticker = setInterval(() => {
-          btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
-        }, 500);
+        if (!prompt || !isOnline("colab")) return;
+        const snap = (v, fb) => Math.max(256, Math.min(2048, Math.round((Number(v) || fb) / 16) * 16));
+        const [width, height] = S.size === "custom" ? [snap($("customW").value, 768), snap($("customH").value, 1344)] : S.size.split("x").map(Number);
         try {
-          const { task_id } = await api("/api/colab/tasks", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              prompt,
-              width,
-              height,
-              steps: STEPS,
-              seed: seedRaw ? Number(seedRaw) : null,
-              lora: selectedLora || null,
-              lora_scale,
-            }),
-          });
-          while (true) {
-            const st = await api(`/api/colab/tasks/${task_id}`);
-            if (st.stage) {
-              curStage = st.stage;
-              btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
-            }
-            if (typeof st.progress === "number") {
-              btn.style.setProperty("--pct", `${Math.max(4, Math.round(st.progress * 100))}%`);
-            }
-            if (st.status === "completed") {
-              const item = st.result;
-              activeId = item.id;
-              gallery = [item, ...gallery.filter((x) => x.id !== item.id)];
-              renderStage();
-              toast(`${item.gpu_elapsed_s}s`, "ok");
-              break;
-            }
-            if (st.status === "failed") throw new Error(st.error || "Failed");
-            await new Promise((r) => setTimeout(r, 600));
-          }
-        } catch (err) {
-          toast(err.message, "err");
-        } finally {
-          clearInterval(ticker);
-          btn.classList.remove("has-progress");
-          btn.style.removeProperty("--pct");
-          btn.textContent = "Generate";
-          setBusy(false);
-        }
+          const item = await runAsyncTask($("genBtn"), "Generate", "/api/colab/tasks", "/api/colab/tasks", {
+            prompt, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
+            lora: S.lora || null, lora_scale: Number($("scaleRange").value),
+          }, true);
+          S.activeImg = item.id; S.gallery = [item, ...S.gallery.filter((x) => x.id !== item.id)];
+          renderStage(); toast(`${item.gpu_elapsed_s}s`, "ok");
+        } catch (err) { toast(err.message, "err"); }
       };
 
-      (async function boot() {
-        if (!token) {
-          lockUI();
-          return;
-        }
+      $("ttsForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const text = $("ttsText").value.trim();
+        if (!text || !isOnline("tts")) return;
+        const ref_text = $("refTextInput").value.trim();
+        if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
+        try {
+          const item = await runAsyncTask($("speakBtn"), "Speak", "/api/service/tts/tasks", "/api/service/tts/tasks", {
+            text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
+            seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
+            ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
+          }, false);
+          S.activeClip = item.id; S.clips = [item, ...S.clips.filter((c) => c.id !== item.id)];
+          renderClips(); toast(`${item.duration_s}s audio`, "ok");
+        } catch (err) { toast(err.message, "err"); }
+      };
+
+      $("lockForm").onsubmit = async (e) => {
+        e.preventDefault();
+        S.token = $("tokenInput").value.trim();
+        if (!S.token) return;
         try {
           await api("/api/tunnel");
-          unlockUI();
-          await pollState();
+          localStorage.setItem(TOKEN_KEY, S.token);
+          $("lockScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
+          await poll();
         } catch {}
-        setInterval(pollState, 3500);
+      };
+
+      document.addEventListener("visibilitychange", () => !document.hidden && poll());
+      (async () => {
+        if (!S.token) return lock();
+        try {
+          await api("/api/tunnel");
+          $("lockScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
+          await poll();
+        } catch {}
+        setInterval(poll, 3500);
       })();
     </script>
   </body>
