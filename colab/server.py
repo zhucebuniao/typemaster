@@ -14,6 +14,7 @@ import base64
 import gc
 import json
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -23,8 +24,9 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any
+from typing import Any, Callable
 
 HUB_URL = os.environ.get("HUB_URL", "https://hybrid-hub.qxq-199212.workers.dev").rstrip("/")
 HUB_TOKEN = os.environ.get("HUB_TOKEN", "").strip()
@@ -40,8 +42,12 @@ os.makedirs(LORA_CACHE_DIR, exist_ok=True)
 _PIPE = None
 _CURRENT_LORA = None
 _GPU_NAME = "unknown"
+_STAGE = "Starting"
 _MODEL_LOCK = threading.Lock()
 _HISTORY_LOCK = threading.Lock()
+_TASKS_LOCK = threading.Lock()
+_TASKS: dict[str, dict[str, Any]] = {}
+_QUEUE: queue.Queue[str] = queue.Queue()
 
 
 def mint_gdrive_token(sa_path: str = GDRIVE_SA_PATH) -> str:
@@ -146,7 +152,9 @@ def scan_gdrive_loras() -> list[dict[str, Any]]:
     return loras
 
 
-def ensure_lora_local(lora_uri: str) -> str:
+def ensure_lora_local(
+    lora_uri: str, on_progress: Callable[[str, float | None], None] | None = None
+) -> str:
     if not lora_uri.startswith("gdrive://"):
         return lora_uri
     file_id, _, fname = lora_uri[9:].partition("/")
@@ -154,6 +162,8 @@ def ensure_lora_local(lora_uri: str) -> str:
     cached = os.path.join(LORA_CACHE_DIR, f"{file_id}_{safe_name}")
     if os.path.isfile(cached):
         return cached
+    if on_progress:
+        on_progress("Downloading LoRA", 0.05)
     token = mint_gdrive_token()
     url = f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media&supportsAllDrives=true"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
@@ -161,7 +171,23 @@ def ensure_lora_local(lora_uri: str) -> str:
     print(f"[colab-server] downloading Drive LoRA {safe_name}...", flush=True)
     try:
         with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
-            shutil.copyfileobj(r, f, length=1024 * 1024)
+            total = int(r.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                chunk = r.read(1024 * 1024)
+                if not chunk:
+                    break
+                f.write(chunk)
+                done += len(chunk)
+                if on_progress:
+                    if total > 0:
+                        pct = min(100, int(done * 100 / total))
+                        on_progress(
+                            f"LoRA {pct}% ({done // (1024*1024)}/{max(1, total // (1024*1024))} MB)",
+                            round(0.05 + 0.30 * (done / total), 2),
+                        )
+                    else:
+                        on_progress(f"LoRA {done // (1024*1024)} MB", None)
         os.replace(tmp, cached)
     except Exception:
         if os.path.exists(tmp):
@@ -171,10 +197,11 @@ def ensure_lora_local(lora_uri: str) -> str:
 
 
 def ensure_pipeline():
-    global _PIPE, _GPU_NAME
+    global _PIPE, _GPU_NAME, _STAGE
     if _PIPE is not None:
         return _PIPE
 
+    _STAGE = "Loading Z-Image-Turbo"
     import torch
     from diffusers import ZImagePipeline
 
@@ -187,12 +214,14 @@ def ensure_pipeline():
 
     print(f"[colab-server] loading Tongyi-MAI/Z-Image-Turbo on {_GPU_NAME} ({vram_gib:.1f} GiB)...", flush=True)
     pipe = ZImagePipeline.from_pretrained("Tongyi-MAI/Z-Image-Turbo", torch_dtype=torch.bfloat16)
+    _STAGE = "Moving model to GPU"
     if vram_gib >= 22:
         pipe.to("cuda")
     elif torch.cuda.is_available():
         pipe.enable_model_cpu_offload()
     pipe.vae.enable_tiling()
     _PIPE = pipe
+    _STAGE = "Ready"
     print("[colab-server] Z-Image-Turbo ready.", flush=True)
     return _PIPE
 
@@ -216,9 +245,15 @@ def append_history(entry: dict[str, Any]) -> None:
             json.dump(items, f, ensure_ascii=False, indent=2)
 
 
-def run_generate(body: dict[str, Any]) -> dict[str, Any]:
+def run_generate(
+    body: dict[str, Any], on_progress: Callable[[str, float | None], None] | None = None
+) -> dict[str, Any]:
     global _CURRENT_LORA
     import torch
+
+    def report(stage: str, progress: float | None = None) -> None:
+        if on_progress:
+            on_progress(stage, progress)
 
     prompt = str(body.get("prompt") or "").strip()
     if not prompt:
@@ -232,12 +267,15 @@ def run_generate(body: dict[str, Any]) -> dict[str, Any]:
     lora_scale = float(body.get("lora_scale") if body.get("lora_scale") is not None else 0.8)
 
     with _MODEL_LOCK:
+        if _PIPE is None:
+            report("Loading model", 0.05)
         pipe = ensure_pipeline()
         t0 = time.perf_counter()
 
         if lora_uri and lora_scale > 0.0:
-            local_lora = ensure_lora_local(lora_uri)
+            local_lora = ensure_lora_local(lora_uri, on_progress=on_progress)
             if _CURRENT_LORA != local_lora:
+                report("Applying LoRA", 0.38)
                 if _CURRENT_LORA is not None:
                     try:
                         pipe.unload_lora_weights()
@@ -265,15 +303,28 @@ def run_generate(body: dict[str, Any]) -> dict[str, Any]:
 
         gen_device = "cuda" if torch.cuda.is_available() else "cpu"
         generator = torch.Generator(gen_device).manual_seed(seed)
-        image = pipe(
-            prompt=prompt,
-            height=height,
-            width=width,
-            num_inference_steps=steps,
-            guidance_scale=0.0,
-            generator=generator,
-        ).images[0]
+        report(f"Step 0/{steps}", 0.42)
 
+        def step_cb(_pipe: Any, step_idx: int, _ts: Any, cb_kwargs: dict[str, Any]) -> dict[str, Any]:
+            done = step_idx + 1
+            pct = 0.42 + 0.54 * (done / max(1, steps))
+            report(f"Step {done}/{steps}", round(min(0.96, pct), 2))
+            return cb_kwargs
+
+        kwargs: dict[str, Any] = {
+            "prompt": prompt,
+            "height": height,
+            "width": width,
+            "num_inference_steps": steps,
+            "guidance_scale": 0.0,
+            "generator": generator,
+        }
+        try:
+            image = pipe(**kwargs, callback_on_step_end=step_cb).images[0]
+        except TypeError:
+            image = pipe(**kwargs).images[0]
+
+        report("Saving PNG", 0.98)
         elapsed_s = round(time.perf_counter() - t0, 2)
         filename = f"zimage_{int(time.time() * 1000)}.png"
         out_path = os.path.join(OUTPUT_DIR, filename)
@@ -295,6 +346,39 @@ def run_generate(body: dict[str, Any]) -> dict[str, Any]:
     }
     append_history(entry)
     return entry
+
+
+def worker_loop() -> None:
+    while True:
+        tid = _QUEUE.get()
+        with _TASKS_LOCK:
+            task = _TASKS.get(tid)
+            if not task:
+                continue
+            task["status"] = "running"
+            task["stage"] = "Starting"
+            params = task["params"]
+
+        def on_prog(stage: str, progress: float | None) -> None:
+            with _TASKS_LOCK:
+                t = _TASKS.get(tid)
+                if t:
+                    t["stage"] = stage
+                    if progress is not None:
+                        t["progress"] = progress
+
+        try:
+            result = run_generate(params, on_progress=on_prog)
+            with _TASKS_LOCK:
+                task["status"] = "completed"
+                task["stage"] = "Done"
+                task["progress"] = 1.0
+                task["result"] = result
+        except Exception as exc:
+            print(f"[colab-server] task {tid} failed: {exc}", file=sys.stderr, flush=True)
+            with _TASKS_LOCK:
+                task["status"] = "failed"
+                task["error"] = str(exc)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -326,9 +410,29 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "gpu": _GPU_NAME,
                     "model_loaded": _PIPE is not None,
+                    "stage": _STAGE,
                     "current_lora": os.path.basename(_CURRENT_LORA) if _CURRENT_LORA else None,
                 }
             )
+            return
+
+        if path.startswith("/tasks/"):
+            tid = path[len("/tasks/"):]
+            with _TASKS_LOCK:
+                t = _TASKS.get(tid)
+                if not t:
+                    self._send_json({"error": "Task not found"}, 404)
+                    return
+                self._send_json(
+                    {
+                        "task_id": tid,
+                        "status": t["status"],
+                        "stage": t.get("stage"),
+                        "progress": t.get("progress"),
+                        "result": t.get("result"),
+                        "error": t.get("error"),
+                    }
+                )
             return
 
         if path == "/loras":
@@ -373,6 +477,22 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8"))
         except Exception:
             self._send_json({"error": "Invalid JSON"}, 400)
+            return
+
+        if path == "/tasks":
+            if not str(body.get("prompt") or "").strip():
+                self._send_json({"error": "prompt is required"}, 400)
+                return
+            tid = uuid.uuid4().hex[:12]
+            with _TASKS_LOCK:
+                _TASKS[tid] = {
+                    "status": "queued",
+                    "stage": "Queued",
+                    "progress": 0.0,
+                    "params": body,
+                }
+            _QUEUE.put(tid)
+            self._send_json({"task_id": tid, "status": "queued"}, 202)
             return
 
         if path == "/generate":
@@ -433,6 +553,7 @@ def start_tunnel_and_heartbeat() -> None:
                         "meta": {
                             "gpu": _GPU_NAME,
                             "model_loaded": _PIPE is not None,
+                            "stage": _STAGE,
                         },
                     }
                 ).encode("utf-8")
@@ -453,6 +574,7 @@ def start_tunnel_and_heartbeat() -> None:
 
 
 def main() -> None:
+    threading.Thread(target=worker_loop, daemon=True).start()
     # Start HTTP server first so cloudflared can connect immediately
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()

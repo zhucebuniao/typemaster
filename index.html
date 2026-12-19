@@ -202,6 +202,22 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn-primary.has-progress::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--pct, 0%);
+        background: rgba(255, 255, 255, 0.24);
+        transition: width 0.28s var(--spring);
+      }
+
+      .btn-primary > span {
+        position: relative;
+        z-index: 1;
       }
 
       /* ─── Single-Screen Studio ─── */
@@ -1123,7 +1139,7 @@
           const loaded = svc.meta?.model_loaded;
           dot.className = loaded ? "dot ok" : "dot warn pulse";
           $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
-          $("powerSub").textContent = loaded ? "Ready" : "Loading";
+          $("powerSub").textContent = loaded ? "Ready" : (svc.meta?.stage || "Loading");
         } else {
           dot.className = "dot err";
           $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
@@ -1443,10 +1459,12 @@
         }
 
         setBusy(true);
+        const btn = $("speakBtn");
         const t0 = Date.now();
-        $("speakBtn").textContent = "0s";
+        let curStage = "Queued";
+        btn.innerHTML = `<span>${curStage} · 0s</span>`;
         const ticker = setInterval(() => {
-          $("speakBtn").textContent = `${Math.floor((Date.now() - t0) / 1000)}s`;
+          btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
         }, 500);
         try {
           const { task_id } = await api("/api/service/tts/tasks", {
@@ -1464,6 +1482,10 @@
           });
           while (true) {
             const st = await api(`/api/service/tts/tasks/${task_id}`);
+            if (st.stage) {
+              curStage = st.stage;
+              btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
+            }
             if (st.status === "completed") {
               const item = st.result;
               activeClipId = item.id;
@@ -1473,13 +1495,13 @@
               break;
             }
             if (st.status === "failed") throw new Error(st.error || "TTS failed");
-            await new Promise((r) => setTimeout(r, 1500));
+            await new Promise((r) => setTimeout(r, 600));
           }
         } catch (err) {
           toast(err.message, "err");
         } finally {
           clearInterval(ticker);
-          $("speakBtn").textContent = "Speak";
+          btn.textContent = "Speak";
           setBusy(false);
         }
       };
@@ -1538,13 +1560,17 @@
         const lora_scale = Number($("scaleRange").value);
 
         setBusy(true);
+        const btn = $("genBtn");
+        btn.classList.add("has-progress");
+        btn.style.setProperty("--pct", "4%");
         const t0 = Date.now();
-        $("genBtn").textContent = "0s";
+        let curStage = "Queued";
+        btn.innerHTML = `<span>${curStage} · 0s</span>`;
         const ticker = setInterval(() => {
-          $("genBtn").textContent = `${Math.floor((Date.now() - t0) / 1000)}s`;
+          btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
         }, 500);
         try {
-          const item = await api("/api/colab/generate", {
+          const { task_id } = await api("/api/colab/tasks", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1557,15 +1583,33 @@
               lora_scale,
             }),
           });
-          activeId = item.id;
-          gallery = [item, ...gallery.filter((x) => x.id !== item.id)];
-          renderStage();
-          toast(`${item.gpu_elapsed_s}s`, "ok");
+          while (true) {
+            const st = await api(`/api/colab/tasks/${task_id}`);
+            if (st.stage) {
+              curStage = st.stage;
+              btn.innerHTML = `<span>${curStage} · ${Math.floor((Date.now() - t0) / 1000)}s</span>`;
+            }
+            if (typeof st.progress === "number") {
+              btn.style.setProperty("--pct", `${Math.max(4, Math.round(st.progress * 100))}%`);
+            }
+            if (st.status === "completed") {
+              const item = st.result;
+              activeId = item.id;
+              gallery = [item, ...gallery.filter((x) => x.id !== item.id)];
+              renderStage();
+              toast(`${item.gpu_elapsed_s}s`, "ok");
+              break;
+            }
+            if (st.status === "failed") throw new Error(st.error || "Failed");
+            await new Promise((r) => setTimeout(r, 600));
+          }
         } catch (err) {
           toast(err.message, "err");
         } finally {
           clearInterval(ticker);
-          $("genBtn").textContent = "Generate";
+          btn.classList.remove("has-progress");
+          btn.style.removeProperty("--pct");
+          btn.textContent = "Generate";
           setBusy(false);
         }
       };

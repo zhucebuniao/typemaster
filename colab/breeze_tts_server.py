@@ -50,6 +50,7 @@ _TOKENIZER = None
 _AUDIO_TOKENIZER = None
 _MODEL = None
 _GPU_NAME = "unknown"
+_STAGE = "Starting"
 _MODEL_LOCK = threading.Lock()
 _HISTORY_LOCK = threading.Lock()
 _TASKS_LOCK = threading.Lock()
@@ -75,10 +76,11 @@ def append_history(entry: dict[str, Any]) -> None:
 
 
 def ensure_runtime():
-    global _RUNTIME, _TOKENIZER, _AUDIO_TOKENIZER, _MODEL, _GPU_NAME
+    global _RUNTIME, _TOKENIZER, _AUDIO_TOKENIZER, _MODEL, _GPU_NAME, _STAGE
     if _RUNTIME is not None:
         return _RUNTIME
 
+    _STAGE = "Loading Breeze-TTS-2"
     import torch
     from breeze_infer.runtime import (
         load_runtime,
@@ -114,14 +116,19 @@ def ensure_runtime():
     _MODEL = model
     _AUDIO_TOKENIZER = audio_tokenizer
     _RUNTIME = runtime
+    _STAGE = "Ready"
     print("[breeze-tts] model ready.", flush=True)
     return _RUNTIME
 
 
-def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
+def synthesize(task_id: str, params: dict[str, Any], on_progress=None) -> dict[str, Any]:
     import soundfile as sf
     from breeze_infer.runtime import set_all_seeds
     from breeze_infer.templates import get_template, prepare_inputs, select_template_name
+
+    def report(stage: str) -> None:
+        if on_progress:
+            on_progress(stage)
 
     text = str(params.get("text") or "").strip()
     if not text:
@@ -148,8 +155,11 @@ def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
         ref_path.write_bytes(raw_ref)
 
     with _MODEL_LOCK:
+        if _RUNTIME is None:
+            report("Loading model")
         runtime = ensure_runtime()
         t0 = time.perf_counter()
+        report("Preparing inputs")
 
         req: dict[str, Any] = {
             "id": task_id,
@@ -179,6 +189,8 @@ def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
         filename = f"tts_{int(time.time() * 1000)}_{task_id[:6]}.wav"
         out_path = OUTPUT_DIR / filename
         total_frames = 0
+        last_report = 0.0
+        report("Synthesizing 0.0s")
         with sf.SoundFile(
             out_path,
             mode="w",
@@ -189,6 +201,11 @@ def synthesize(task_id: str, params: dict[str, Any]) -> dict[str, Any]:
             for chunk in runtime.iter_audio_chunks(inputs, request_id=task_id, seed=seed):
                 wav_file.write(chunk.audio)
                 total_frames += len(chunk.audio)
+                now = time.monotonic()
+                if now - last_report >= 0.25:
+                    cur_s = total_frames / max(1, runtime.sample_rate)
+                    report(f"Synthesizing {cur_s:.1f}s")
+                    last_report = now
 
         elapsed_s = round(time.perf_counter() - t0, 2)
         duration_s = round(total_frames / max(1, runtime.sample_rate), 2)
@@ -224,11 +241,20 @@ def worker_loop() -> None:
             if not task:
                 continue
             task["status"] = "running"
+            task["stage"] = "Starting"
             params = task["params"]
+
+        def on_prog(stage: str) -> None:
+            with _TASKS_LOCK:
+                t = _TASKS.get(task_id)
+                if t:
+                    t["stage"] = stage
+
         try:
-            result = synthesize(task_id, params)
+            result = synthesize(task_id, params, on_progress=on_prog)
             with _TASKS_LOCK:
                 task["status"] = "completed"
+                task["stage"] = "Done"
                 task["result"] = result
         except Exception as exc:
             print(f"[breeze-tts] task {task_id} failed: {exc}", file=sys.stderr, flush=True)
@@ -306,6 +332,7 @@ class Handler(BaseHTTPRequestHandler):
                     "service": SERVICE_ID,
                     "gpu": _GPU_NAME,
                     "model_loaded": _RUNTIME is not None,
+                    "stage": _STAGE,
                 }
             )
             return
@@ -325,6 +352,7 @@ class Handler(BaseHTTPRequestHandler):
                     {
                         "task_id": tid,
                         "status": t["status"],
+                        "stage": t.get("stage"),
                         "result": t.get("result"),
                         "error": t.get("error"),
                     }
@@ -423,6 +451,7 @@ def start_tunnel_and_heartbeat() -> None:
                             "model": "Breeze-TTS-2",
                             "gpu": _GPU_NAME,
                             "model_loaded": _RUNTIME is not None,
+                            "stage": _STAGE,
                         },
                     }
                 ).encode("utf-8")
