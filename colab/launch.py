@@ -107,7 +107,7 @@ print("PID:", p.pid, "EXIT:", p.poll())
 
     print("[stage] Waiting for tunnel", flush=True)
     hdrs = {"Authorization": f"Bearer {args.token}"} if args.token else {}
-    for _ in range(30):
+    for _ in range(75):
         try:
             st = json.loads(urllib.request.urlopen(urllib.request.Request(f"{args.hub.rstrip('/')}/api/tunnel", headers=hdrs), timeout=10).read())
             if ((st.get("services") or {}).get(cfg["tunnel_id"]) or {}).get("online"):
@@ -116,7 +116,7 @@ print("PID:", p.pid, "EXIT:", p.poll())
         except Exception:
             pass
         time.sleep(2)
-    raise RuntimeError(f"{args.service} tunnel did not register within 60s")
+    raise RuntimeError(f"{args.service} tunnel did not register within 150s")
 
 
 if __name__ == "__main__":

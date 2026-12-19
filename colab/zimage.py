@@ -148,7 +148,7 @@ def run_zimage(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
 
     with _LOCK:
         if _PIPE is None:
-            prog("Loading model", 0.05)
+            prog(_STAGE if _STAGE != "Starting" else "Loading Z-Image-Turbo", 0.05)
         pipe = ensure_pipe()
         t0 = time.perf_counter()
         if lora_uri and lora_scale > 0:
@@ -211,6 +211,11 @@ def extra_get(path: str):
     return None
 
 
+def preload_pipe() -> None:
+    with _LOCK:
+        ensure_pipe()
+
+
 if __name__ == "__main__":
     ColabService(
         service_id="colab",
@@ -218,6 +223,6 @@ if __name__ == "__main__":
         output_dir="/content/outputs",
         run_task=run_zimage,
         extra_get=extra_get,
-        preload=lambda: _LOCK.__enter__() or (ensure_pipe(), _LOCK.__exit__(None, None, None)),
+        preload=preload_pipe,
         meta_fn=lambda: {"gpu": _GPU, "model_loaded": _PIPE is not None, "stage": _STAGE, "current_lora": os.path.basename(_CUR_LORA) if _CUR_LORA else None},
     ).serve()
