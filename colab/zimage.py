@@ -15,7 +15,9 @@ from typing import Any
 
 from base import ColabService
 
-DRIVE_ROOT = os.environ.get("LORA_DIR", "/content/drive/MyDrive/my_zimage_lora")
+DRIVE_ROOT = os.environ.get("DRIVE_ROOT", "/content/drive/MyDrive")
+LORA_DIR = os.environ.get("LORA_DIR", "").strip()
+LORA_FOLDER = os.environ.get("LORA_FOLDER", "my_zimage_lora").strip()
 LORA_CACHE = "/tmp/lora_cache"
 os.makedirs(LORA_CACHE, exist_ok=True)
 
@@ -24,6 +26,7 @@ _CUR_LORA = None
 _GPU = "unknown"
 _STAGE = "Starting"
 _LOCK = threading.Lock()
+_CACHED_LORA_DIRS: list[str] | None = None
 
 
 def _read_trigger(dir_path: str) -> str:
@@ -38,32 +41,87 @@ def _read_trigger(dir_path: str) -> str:
         return ""
 
 
-def scan_loras() -> list[dict[str, Any]]:
+def _resolve_lora_dirs() -> list[str]:
+    global _CACHED_LORA_DIRS
+    if LORA_DIR:
+        return [LORA_DIR] if os.path.isdir(LORA_DIR) else []
+    if _CACHED_LORA_DIRS and all(os.path.isdir(d) for d in _CACHED_LORA_DIRS):
+        return _CACHED_LORA_DIRS
     if not os.path.isdir(DRIVE_ROOT):
+        return []
+    if not LORA_FOLDER:
+        return [DRIVE_ROOT]
+
+    direct = os.path.join(DRIVE_ROOT, LORA_FOLDER)
+    if os.path.isdir(direct):
+        _CACHED_LORA_DIRS = [direct]
+        return _CACHED_LORA_DIRS
+
+    # Breadth-first search under DRIVE_ROOT (max depth 4) for matching folder name
+    target = LORA_FOLDER.lower()
+    skip = {".git", "node_modules", ".Trash-0", "__pycache__"}
+    found: list[str] = []
+    seen: set[str] = {os.path.realpath(DRIVE_ROOT)}
+    queue: list[tuple[str, int]] = [(DRIVE_ROOT, 0)]
+    while queue:
+        cur, depth = queue.pop(0)
+        if depth >= 4:
+            continue
+        try:
+            entries = list(os.scandir(cur))
+        except OSError:
+            continue
+        for ent in entries:
+            if ent.name in skip or ent.name.startswith("."):
+                continue
+            try:
+                if not ent.is_dir(follow_symlinks=True):
+                    continue
+                real = os.path.realpath(ent.path)
+            except OSError:
+                continue
+            if real in seen:
+                continue
+            seen.add(real)
+            if ent.name.lower() == target:
+                found.append(ent.path)
+            else:
+                queue.append((ent.path, depth + 1))
+    if found:
+        _CACHED_LORA_DIRS = found
+    return found
+
+
+def scan_loras() -> list[dict[str, Any]]:
+    dirs_to_scan = _resolve_lora_dirs()
+    if not dirs_to_scan:
+        print(f"[zimage] scan_loras: folder '{LORA_FOLDER}' not found under {DRIVE_ROOT}", flush=True)
         return []
     out: list[dict[str, Any]] = []
     skip = {".git", "node_modules", ".Trash-0", "__pycache__"}
-    for root, dirs, files in os.walk(DRIVE_ROOT):
-        dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
-        tw: str | None = None
-        for name in files:
-            if not name.endswith(".safetensors"):
-                continue
-            full = os.path.join(root, name)
-            try:
-                sz = os.path.getsize(full)
-            except OSError:
-                sz = 0
-            if tw is None:
-                tw = _read_trigger(root)
-            fid = hashlib.md5(full.encode("utf-8")).hexdigest()[:12]
-            out.append({
-                "id": fid,
-                "name": name,
-                "size_mb": round(sz / (1024 * 1024), 1) if sz else None,
-                "trigger_word": tw,
-                "gdrive_uri": full,
-            })
+    for base in dirs_to_scan:
+        for root, dirs, files in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
+            tw: str | None = None
+            for name in files:
+                if not name.endswith(".safetensors"):
+                    continue
+                full = os.path.join(root, name)
+                try:
+                    sz = os.path.getsize(full)
+                except OSError:
+                    sz = 0
+                if tw is None:
+                    tw = _read_trigger(root)
+                fid = hashlib.md5(full.encode("utf-8")).hexdigest()[:12]
+                out.append({
+                    "id": fid,
+                    "name": name,
+                    "size_mb": round(sz / (1024 * 1024), 1) if sz else None,
+                    "trigger_word": tw,
+                    "gdrive_uri": full,
+                })
+    print(f"[zimage] scan_loras: dirs={dirs_to_scan} count={len(out)}", flush=True)
     return sorted(out, key=lambda x: x["name"])
 
 
