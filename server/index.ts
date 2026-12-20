@@ -181,7 +181,7 @@ export default {
           capabilities: parseJson<string[]>(r.capabilities, []),
           meta: parseJson<Record<string, unknown>>(r.meta, {}),
           last_seen_at: r.last_seen_at,
-          online: now - Number(r.last_seen_at) < 30_000,
+          online: now - Number(r.last_seen_at) < 60_000,
         })),
       });
     }

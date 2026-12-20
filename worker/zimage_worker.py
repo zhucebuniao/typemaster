@@ -10,6 +10,7 @@ import platform
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from typing import Any
@@ -22,7 +23,7 @@ class Hub:
         self.base = base.rstrip("/")
         self.token = token
 
-    def call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    def call(self, method: str, path: str, body: dict[str, Any] | None = None, timeout: int = 12) -> Any:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         hdrs = {"User-Agent": "mac-switch/2.0"}
         if self.token:
@@ -30,7 +31,7 @@ class Hub:
         if data:
             hdrs["Content-Type"] = "application/json"
         req = urllib.request.Request(f"{self.base}{path}", data=data, headers=hdrs, method=method)
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
             return json.loads(raw.decode("utf-8")) if raw else {}
 
@@ -86,31 +87,30 @@ def main() -> None:
         signal.signal(sig, lambda *_: sys.exit(0))
 
     print(f"[mac-switch] online id={node_id} hub={args.hub}", flush=True)
-    last_hb = 0.0
 
-    while True:
-        now = time.monotonic()
-        if now - last_hb >= 10:
+    def heartbeat_loop() -> None:
+        while True:
             try:
                 hub.call("POST", "/api/nodes/heartbeat", {
                     "id": node_id, "name": "Mac Switch", "kind": "mac", "capabilities": caps,
                     "meta": {"os": platform.system(), "arch": platform.machine()},
-                })
-                last_hb = now
+                }, timeout=10)
             except Exception as exc:
                 print(f"[mac-switch] heartbeat failed: {exc}", file=sys.stderr, flush=True)
-                time.sleep(2)
-                continue
+            time.sleep(10)
 
+    threading.Thread(target=heartbeat_loop, daemon=True).start()
+
+    while True:
         try:
-            job = hub.call("POST", "/api/jobs/claim", {"worker_id": node_id, "capabilities": caps}).get("job")
+            job = hub.call("POST", "/api/jobs/claim", {"worker_id": node_id, "capabilities": caps}, timeout=10).get("job")
         except Exception as exc:
             print(f"[mac-switch] poll failed: {exc}", file=sys.stderr, flush=True)
-            time.sleep(2)
+            time.sleep(2.5)
             continue
 
         if not job:
-            time.sleep(1.5)
+            time.sleep(2.5)
             continue
 
         jid, jtype = job["id"], job["type"]
