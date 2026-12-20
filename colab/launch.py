@@ -21,11 +21,11 @@ if not shutil.which("cloudflared") and not os.path.isfile("/usr/local/bin/cloudf
 """
 
 
-def run_retry(cmd: list[str], retries: int = 3) -> None:
+def run_retry(cmd: list[str], retries: int = 3, timeout: int = 90) -> None:
     last_err: Exception | None = None
     for i in range(1, retries + 1):
         try:
-            subprocess.run(cmd, check=True)
+            subprocess.run(cmd, check=True, timeout=timeout)
             return
         except Exception as exc:
             last_err = exc
@@ -35,12 +35,12 @@ def run_retry(cmd: list[str], retries: int = 3) -> None:
     raise RuntimeError(f"Command failed after {retries} attempts: {last_err}")
 
 
-def exec_py(session: str, code: str) -> None:
+def exec_py(session: str, code: str, timeout: int = 120) -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
         tf.write(code)
         path = tf.name
     try:
-        run_retry(["colab", "exec", "-s", session, "--timeout", "0", "-f", path])
+        run_retry(["colab", "exec", "-s", session, "--timeout", str(timeout), "-f", path], timeout=timeout + 20)
     finally:
         os.path.exists(path) and os.remove(path)
 
