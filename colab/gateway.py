@@ -139,6 +139,16 @@ class Gateway:
         subprocess.call(["pkill", "-9", "-f", "/content/zimage.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.call(["pkill", "-9", "-f", "/content/breeze_tts.py"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    def _ensure_uv(self) -> str:
+        uv = shutil.which("uv")
+        if uv:
+            return uv
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "uv"])
+        uv = shutil.which("uv") or str(Path(sys.executable).parent / "uv")
+        if not os.path.isfile(uv):
+            raise RuntimeError("Failed to install uv")
+        return uv
+
     def _ensure_env(self, model_id: str) -> str:
         cfg = MODELS[model_id]
         venv = Path(cfg["venv"])
@@ -149,12 +159,15 @@ class Gateway:
             for pkg in cfg.get("system_uninstall", []):
                 subprocess.call([sys.executable, "-m", "pip", "uninstall", "-y", pkg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+            self.set_state("preparing", f"Creating {model_id} env", model=model_id)
+            uv = self._ensure_uv()
+            if venv.exists():
+                shutil.rmtree(venv, ignore_errors=True)
+            venv.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.check_call([uv, "venv", "--system-site-packages", str(venv)])
             if not py.is_file():
-                self.set_state("preparing", f"Creating {model_id} env", model=model_id)
-                venv.parent.mkdir(parents=True, exist_ok=True)
-                subprocess.check_call([sys.executable, "-m", "venv", "--system-site-packages", str(venv)])
+                raise RuntimeError(f"venv python missing at {py}")
 
-            pip_bin = str(venv / "bin" / "pip")
             if "repo" in cfg:
                 repo_url, repo_dir = cfg["repo"]
                 if not os.path.isdir(repo_dir):
@@ -163,11 +176,11 @@ class Gateway:
                 req = os.path.join(repo_dir, "requirements.txt")
                 if os.path.isfile(req):
                     self.set_state("preparing", f"Installing {cfg['name']} deps", model=model_id)
-                    subprocess.check_call([pip_bin, "install", "-q", "-r", req])
+                    subprocess.check_call([uv, "pip", "install", "--python", str(py), "-r", req])
 
             if cfg.get("pip"):
                 self.set_state("preparing", f"Installing {cfg['name']} deps", model=model_id)
-                subprocess.check_call([pip_bin, "install", "-q", *cfg["pip"]])
+                subprocess.check_call([uv, "pip", "install", "--python", str(py), *cfg["pip"]])
 
             if "hf_model" in cfg:
                 repo_id, local_dir = cfg["hf_model"]
