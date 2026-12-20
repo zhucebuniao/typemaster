@@ -41,9 +41,9 @@
       .sub { font: 12px var(--mono); color: var(--label-2); }
 
       /* Toast */
-      .toast-wrap { position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: center; transform: translateY(-10px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
+      .toast-wrap { position: fixed; top: calc(13px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: center; transform: translateY(-10px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
       .toast-wrap.show { opacity: 1; transform: translateY(0); }
-      .toast-pill { border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+      .toast-pill { height: 34px; border-radius: 999px; padding: 0 13px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; white-space: nowrap; overflow: hidden; }
       #toastText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--label-3); flex-shrink: 0; }
       .dot.ok { background: var(--green); } .dot.warn { background: var(--orange); } .dot.err { background: var(--red); }
