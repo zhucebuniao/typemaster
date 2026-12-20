@@ -13,12 +13,25 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+
+AUDIT_LOG = Path("/tmp/gateway_audit.log")
+
+
+def audit_log(event: str, **fields: Any) -> None:
+    try:
+        entry = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **fields}
+        with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 HUB_URL = os.environ.get("HUB_URL", "https://hybrid-hub.qxq-199212.workers.dev").rstrip("/")
 HUB_TOKEN = os.environ.get("HUB_TOKEN", "").strip()
@@ -237,8 +250,9 @@ class Gateway:
                         if gen != self._switch_gen:
                             return
                         if proc.poll() is not None:
-                            tail = Path(log_path).read_text("utf-8", errors="replace")[-600:].strip()
-                            raise RuntimeError(tail.splitlines()[-1] if tail else f"{model_id} worker exited")
+                            tail = Path(log_path).read_text("utf-8", errors="replace")[-2000:].strip()
+                            audit_log("worker_exited", model=model_id, code=proc.returncode, tail=tail)
+                            raise RuntimeError("Model failed to start")
                         try:
                             req = urllib.request.Request(
                                 f"http://127.0.0.1:{WORKER_PORT}/health",
@@ -254,10 +268,12 @@ class Gateway:
                         except Exception:
                             pass
                         time.sleep(1.0)
-                    raise RuntimeError(f"Timed out loading {cfg['name']}")
+                    raise RuntimeError("Model load timed out")
                 except Exception as exc:
+                    audit_log("activate_failed", model=model_id, error=str(exc), traceback=traceback.format_exc())
                     if gen == self._switch_gen:
-                        self.set_state("error", str(exc)[:80], model=model_id, error=str(exc))
+                        msg = str(exc) if str(exc) in ("Model failed to start", "Model load timed out") else "Model load failed"
+                        self.set_state("error", msg, model=model_id, error=msg)
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -402,7 +418,8 @@ class Gateway:
                     self.end_headers()
                     self.wfile.write(data)
                 except Exception as exc:
-                    self._json({"error": f"Worker unreachable: {exc}"}, 502)
+                    audit_log("proxy_error", sub_path=sub_path, error=str(exc))
+                    self._json({"error": "Model service unavailable"}, 502)
 
             def _handle_model_route(self, method: str, model_id: str, sub_path: str, raw_body: bytes | None = None) -> None:
                 if model_id not in MODELS:

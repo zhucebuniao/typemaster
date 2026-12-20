@@ -101,7 +101,8 @@ async function proxyTunnel(
     }
     return new Response(resp.body, { status: resp.status, headers: hdrs });
   } catch (err) {
-    return json({ error: `Failed to reach '${serviceId}'`, detail: String(err) }, 502);
+    console.error(`[hub] proxy error service=${serviceId} path=${subPath}:`, err);
+    return json({ error: "GPU unreachable" }, 502);
   }
 }
 

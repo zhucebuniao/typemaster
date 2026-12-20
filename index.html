@@ -280,6 +280,7 @@
     <div id="powerSheet" class="backdrop"><div class="sheet">
       <div class="grabber"></div>
       <div class="sheet-head"><span id="powerTitle" class="sheet-title">GPU</span><span id="powerSub" class="sub">Offline</span></div>
+      <div id="powerNotice" class="sub hidden" style="padding:0 4px;line-height:1.45;word-break:break-word;color:var(--red)"></div>
       <div id="gpuPicker" class="gpu-picker">
         <button type="button" class="gpu-opt" data-gpu="T4">T4</button>
         <button type="button" class="gpu-opt active" data-gpu="L4">L4</button>
@@ -367,13 +368,24 @@
         $("clearInputBtn").classList.toggle("hidden", !ta.value);
       }
 
+      function safeMsg(raw) {
+        const s = String(raw || "").split("\n").map((x) => x.trim()).filter(Boolean).at(-1) || "";
+        if (!s) return "Failed";
+        if (/Traceback|RuntimeError|CalledProcessError|Command failed|File "|Exception:|\/content\/|\/Users\//i.test(s)) return "Operation failed";
+        if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return "Network error";
+        return s;
+      }
+
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
-        const lines = String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean);
-        const text = (lines.at(-1) || String(msg || "")).slice(0, 80);
+        const text = state === "err" ? safeMsg(msg) : (String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean).at(-1) || "");
         statusNotice = { text, state };
         $("statusText").textContent = text;
         $("statusDot").className = `dot ${state}`.trim();
+        if (state === "err") {
+          $("powerNotice").textContent = text;
+          $("powerNotice").classList.remove("hidden");
+        }
         if (!sticky) toastTimer = setTimeout(() => { statusNotice = null; syncPower(); }, 2600);
       }
 
@@ -471,20 +483,28 @@
             $("powerSub").textContent = m.stage || "Loading…";
           } else if (st === "error") {
             pillDot = "dot err";
-            $("powerSub").textContent = (m.error || "Error").slice(0, 42);
+            const msg = safeMsg(m.error || "Error");
+            $("powerSub").textContent = "Error";
+            $("powerNotice").textContent = msg;
+            $("powerNotice").classList.remove("hidden");
           } else {
             pillDot = "dot ok";
             $("powerSub").textContent = "Idle";
+            $("powerNotice").classList.add("hidden");
           }
+          if (st === "ready" || st === "preparing" || st === "loading") $("powerNotice").classList.add("hidden");
         } else if (job?.status === "running" || job?.status === "queued") {
           pillText = job.result?.stage || S.gpuTier;
           pillDot = "dot warn pulse";
           $("powerTitle").textContent = S.gpuTier;
           $("powerSub").textContent = job.result?.stage || "Starting…";
+          $("powerNotice").classList.add("hidden");
         } else {
           $("powerTitle").textContent = S.gpuTier;
-          const errLine = job?.status === "failed" ? String(job.error || "").split("\n").filter(Boolean).at(-1)?.slice(0, 40) : "";
-          $("powerSub").textContent = errLine || (S.macOnline ? "Offline" : "Mac offline");
+          const errLine = job?.status === "failed" ? safeMsg(job.error) : "";
+          $("powerSub").textContent = S.macOnline ? "Offline" : "Mac offline";
+          $("powerNotice").textContent = errLine;
+          $("powerNotice").classList.toggle("hidden", !errLine);
         }
         if (!statusNotice) {
           $("statusText").textContent = pillText;

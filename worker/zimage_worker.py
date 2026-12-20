@@ -12,10 +12,36 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
-LAUNCH_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "colab", "launch.py")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+LAUNCH_PY = str(ROOT_DIR / "colab" / "launch.py")
+AUDIT_LOG = ROOT_DIR / "logs" / "mac_switch.log"
+
+
+def audit_log(event: str, **fields: Any) -> None:
+    try:
+        AUDIT_LOG.parent.mkdir(parents=True, exist_ok=True)
+        entry = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **fields}
+        with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def classify_error(kind: str, raw: str) -> str:
+    low = raw.lower()
+    if "timed out" in low or "timeout" in low or "connection was lost" in low or "network" in low:
+        return "Colab connection timeout"
+    if "quota" in low or "cannot connect to gpu" in low or "no gpu" in low:
+        return "GPU quota unavailable"
+    if "tunnel" in low:
+        return "Tunnel startup failed"
+    return "GPU start failed" if kind == "gpu_start" else "GPU stop failed" if kind == "gpu_stop" else "Task failed"
 
 
 class Hub:
@@ -61,16 +87,19 @@ def execute(job_id: str, kind: str, payload: dict[str, Any], hub: Hub) -> dict[s
             cmd += ["--model", model]
         code, log = run_stream(cmd, hub, job_id)
         if code != 0:
-            raise RuntimeError(log[-1200:])
+            audit_log("job_failed", job_id=job_id, kind=kind, exit_code=code, gpu=gpu, session=sess, log=log[-4000:])
+            raise RuntimeError(classify_error(kind, log))
+        audit_log("job_completed", job_id=job_id, kind=kind, gpu=gpu, session=sess, model=model or None)
         return {"session": sess, "gpu": gpu, "model": model or None, "ready": True}
 
     if kind == "gpu_stop":
         sess = str(payload.get("session") or "gpu")
-        subprocess.run(["colab", "stop", "-s", sess], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        r = subprocess.run(["colab", "stop", "-s", sess], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
         try:
             hub.call("DELETE", "/api/tunnel?id=gpu")
         except Exception:
             pass
+        audit_log("job_completed", job_id=job_id, kind=kind, session=sess, exit_code=r.returncode, output=(r.stdout or "")[-1000:])
         return {"session": sess, "stopped": True}
 
     raise ValueError(f"Unsupported job: {kind}")
@@ -120,9 +149,11 @@ def main() -> None:
             hub.call("POST", f"/api/jobs/{jid}/complete", {"status": "completed", "result": res})
             print(f"[mac-switch] completed {jid}", flush=True)
         except Exception as exc:
+            audit_log("job_exception", job_id=jid, kind=jtype, error=str(exc), traceback=traceback.format_exc())
             print(f"[mac-switch] failed {jid}: {exc}", file=sys.stderr, flush=True)
+            safe_msg = str(exc) if len(str(exc)) <= 60 and "\n" not in str(exc) and "Traceback" not in str(exc) else classify_error(jtype, str(exc))
             try:
-                hub.call("POST", f"/api/jobs/{jid}/complete", {"status": "failed", "error": str(exc)})
+                hub.call("POST", f"/api/jobs/{jid}/complete", {"status": "failed", "error": safe_msg})
             except Exception:
                 pass
 

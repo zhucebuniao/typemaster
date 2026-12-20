@@ -234,7 +234,8 @@ def extra_get(path: str):
             items = scan_loras()
             return 200, {"loras": items, "count": len(items)}
         except Exception as exc:
-            return 500, {"error": str(exc)}
+            print(f"[zimage] scan_loras failed: {exc}", file=sys.stderr, flush=True)
+            return 500, {"error": "Failed to load LoRAs"}
     return None
 
 

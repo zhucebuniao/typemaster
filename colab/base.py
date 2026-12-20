@@ -13,12 +13,25 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
+
+AUDIT_LOG = Path("/tmp/worker_audit.log")
+
+
+def audit_log(event: str, **fields: Any) -> None:
+    try:
+        entry = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **fields}
+        with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
 
 
 class ReusableHTTPServer(ThreadingHTTPServer):
@@ -88,9 +101,16 @@ class ColabService:
                 with self.tasks_lock:
                     task.update(status="completed", stage="Done", progress=1.0, result=res)
             except Exception as exc:
+                audit_log("task_failed", service=self.service_id, task_id=tid, error=str(exc), traceback=traceback.format_exc())
                 print(f"[{self.service_id}] task {tid} failed: {exc}", file=sys.stderr, flush=True)
+                low = str(exc).lower()
+                safe_err = (
+                    "Out of GPU memory" if "out of memory" in low
+                    else str(exc) if isinstance(exc, ValueError) and len(str(exc)) <= 60
+                    else "Generation failed"
+                )
                 with self.tasks_lock:
-                    task.update(status="failed", error=str(exc))
+                    task.update(status="failed", error=safe_err)
 
     def _make_handler(self):
         svc = self
