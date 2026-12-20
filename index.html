@@ -108,9 +108,6 @@
       .field-input::placeholder { color: var(--label-3); }
       .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(0,122,255,.12); color: var(--blue); font: 500 12px var(--mono); }
-      .gpu-picker { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fill); padding: 3px; border-radius: 12px; }
-      .gpu-opt { height: 32px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--label-2); }
-      .gpu-opt.active { background: var(--surface); color: var(--label); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
       .slider-row { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
       input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
       input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--fill-2); }
@@ -177,7 +174,7 @@
           </select>
           <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
-        <button id="statusPill" type="button" class="status-pill glass"><span id="statusDot" class="dot"></span><span id="statusText">L4</span></button>
+        <button id="statusPill" type="button" class="status-pill glass"><span id="statusDot" class="dot"></span><span id="statusText">GPU</span></button>
       </header>
 
       <main class="stage-area">
@@ -281,15 +278,9 @@
       <div class="grabber"></div>
       <div class="sheet-head"><span id="powerTitle" class="sheet-title">GPU</span><span id="powerSub" class="sub">Offline</span></div>
       <div id="powerNotice" class="sub hidden" style="padding:0 4px;line-height:1.45;word-break:break-word;color:var(--red)"></div>
-      <div id="gpuPicker" class="gpu-picker">
-        <button type="button" class="gpu-opt" data-gpu="T4">T4</button>
-        <button type="button" class="gpu-opt active" data-gpu="L4">L4</button>
-        <button type="button" class="gpu-opt" data-gpu="A100">A100</button>
-      </div>
       <div class="list">
-        <button id="startBtn" type="button" class="row" style="color:var(--blue);font-weight:600">Start L4</button>
+        <a id="colabLink" class="row" href="https://colab.research.google.com/github/zhucebuniao/typemaster/blob/main/colab/studio.ipynb" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none">Open Colab</a>
         <button id="unloadBtn" type="button" class="row hidden" style="color:var(--orange);font-weight:600">Unload Model</button>
-        <button id="stopBtn" type="button" class="row" style="color:var(--red);font-weight:600">Stop GPU</button>
         <button id="lockBtn" type="button" class="row" style="color:var(--label-2)">Lock</button>
       </div>
     </div></div>
@@ -336,8 +327,8 @@
 
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
-        mode: "image", gpuTier: "L4", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
-        gpu: null, activeJob: null, macOnline: false, busy: false,
+        mode: "image", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
+        gpu: null, busy: false,
         gallery: [], activeImg: null, clips: [], activeClip: null, historyLoaded: false,
         drafts: { image: "", tts: "" },
         refB64: "", refExt: ".wav", refName: "",
@@ -353,7 +344,7 @@
       const activeModel = () => gpuMeta().active_model || null;
       const gpuState = () => gpuMeta().state || "idle";
       const isModelReady = (m) => isGpuOnline() && activeModel() === m && gpuState() === "ready";
-      const shortGpu = (name) => (String(name || S.gpuTier).match(/\b(T4|L4|A100|H100|V100)\b/i)?.[1] || S.gpuTier).toUpperCase();
+      const shortGpu = (name) => (String(name || "GPU").match(/\b(T4|L4|A100|H100|V100)\b/i)?.[1] || "GPU").toUpperCase();
 
       function autoGrow() {
         const ta = $("composerInput");
@@ -443,8 +434,6 @@
         const switching = online && (gpuState() === "preparing" || gpuState() === "loading");
         syncSendBtn();
         $("refreshLorasBtn").disabled = v || !isModelReady("zimage");
-        $("startBtn").disabled = v || !S.macOnline || online;
-        $("stopBtn").disabled = v || !S.macOnline || !online;
         $("unloadBtn").disabled = v || !online || !cur || switching;
       }
 
@@ -462,18 +451,14 @@
       function syncPower() {
         const online = isGpuOnline();
         const m = gpuMeta();
-        const job = S.activeJob;
-        $("gpuPicker").classList.toggle("hidden", online);
+        $("colabLink").classList.toggle("hidden", online);
         $("unloadBtn").classList.toggle("hidden", !online || !m.active_model);
-        $("startBtn").classList.toggle("hidden", online);
-        $("stopBtn").classList.toggle("hidden", !online);
-        $("startBtn").textContent = `Start ${S.gpuTier}`;
-        let pillText = S.gpuTier, pillDot = "dot err";
+        let pillText = "Offline", pillDot = "dot err";
         if (online) {
           const st = m.state || "idle";
           const curName = m.active_model ? (MODEL_NAME[m.active_model] || m.active_model) : "";
           pillText = shortGpu(m.gpu);
-          $("powerTitle").textContent = m.gpu || S.gpuTier;
+          $("powerTitle").textContent = m.gpu || "GPU";
           if (st === "ready") {
             pillDot = "dot ok";
             $("powerSub").textContent = curName ? `${curName} · Ready` : "Ready";
@@ -493,18 +478,10 @@
             $("powerNotice").classList.add("hidden");
           }
           if (st === "ready" || st === "preparing" || st === "loading") $("powerNotice").classList.add("hidden");
-        } else if (job?.status === "running" || job?.status === "queued") {
-          pillText = job.result?.stage || S.gpuTier;
-          pillDot = "dot warn pulse";
-          $("powerTitle").textContent = S.gpuTier;
-          $("powerSub").textContent = job.result?.stage || "Starting…";
-          $("powerNotice").classList.add("hidden");
         } else {
-          $("powerTitle").textContent = S.gpuTier;
-          const errLine = job?.status === "failed" ? safeMsg(job.error) : "";
-          $("powerSub").textContent = S.macOnline ? "Offline" : "Mac offline";
-          $("powerNotice").textContent = errLine;
-          $("powerNotice").classList.toggle("hidden", !errLine);
+          $("powerTitle").textContent = "GPU";
+          $("powerSub").textContent = "Offline";
+          $("powerNotice").classList.add("hidden");
         }
         if (!statusNotice) {
           $("statusText").textContent = pillText;
@@ -690,23 +667,6 @@
         }
       }
 
-      async function dispatchMac(type, payload, label) {
-        $("powerSheet").classList.remove("open");
-        setBusy(true);
-        const t0 = Date.now();
-        try {
-          toast(`${label}…`, "warn pulse", true);
-          const { job } = await api("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, target_capability: "zimage", payload }) });
-          while (true) {
-            const { job: j } = await api(`/api/jobs/${job.id}`);
-            toast(`${j.result?.stage || label} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
-            if (j.status === "completed") return j;
-            if (j.status === "failed") throw new Error(j.error || "Failed");
-            await new Promise((r) => setTimeout(r, 1500));
-          }
-        } finally { setBusy(false); }
-      }
-
       async function activateModel(modelId) {
         if (!isGpuOnline()) return;
         setBusy(true);
@@ -745,10 +705,8 @@
       async function poll() {
         if (!S.token || document.hidden) return;
         try {
-          const [t, { nodes }, { jobs }] = await Promise.all([api("/api/tunnel"), api("/api/nodes"), api("/api/jobs")]);
+          const t = await api("/api/tunnel");
           S.gpu = t.services?.gpu || null;
-          S.macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
-          S.activeJob = jobs.find((j) => (j.type === "gpu_start" || j.type === "gpu_stop") && Date.now() - j.created_at < 600_000) || null;
           syncPower();
           if (!S.busy) setBusy(false);
           if (isGpuOnline() && !S.historyLoaded) {
@@ -903,33 +861,12 @@
         syncParamsSheet(); syncParamsBadge();
       };
 
-      document.querySelectorAll(".gpu-opt").forEach((b) => (b.onclick = () => {
-        S.gpuTier = b.dataset.gpu;
-        document.querySelectorAll(".gpu-opt").forEach((x) => x.classList.toggle("active", x === b));
-        syncPower();
-      }));
-
-      $("startBtn").onclick = async () => {
-        try {
-          await dispatchMac("gpu_start", { session: "gpu", gpu: S.gpuTier, model: curModelId() }, `Starting ${S.gpuTier}`);
-          await poll();
-          toast(`${S.gpuTier} online`, "ok");
-        } catch (e) { toast(e.message, "err"); }
-      };
       $("unloadBtn").onclick = async () => {
         $("powerSheet").classList.remove("open");
         try {
           await api("/api/gpu/models/unload", { method: "POST" });
           await poll();
           toast("Model unloaded", "ok");
-        } catch (e) { toast(e.message, "err"); }
-      };
-      $("stopBtn").onclick = async () => {
-        try {
-          await dispatchMac("gpu_stop", { session: "gpu" }, "Stopping GPU");
-          S.lorasLoaded = S.historyLoaded = false;
-          await poll();
-          toast("GPU stopped", "ok");
         } catch (e) { toast(e.message, "err"); }
       };
 
