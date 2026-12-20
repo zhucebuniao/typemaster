@@ -64,7 +64,7 @@
       .btn-primary > span { position: relative; z-index: 1; }
 
       /* Studio Shell */
-      .app { min-height: 100dvh; max-width: 980px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+      .app { min-height: 100svh; max-width: 980px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
       .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; }
       .mode-switch { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--fill); padding: 3px; border-radius: 999px; }
       .mode-btn { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--label-2); }
@@ -75,19 +75,15 @@
       /* Stage & Media */
       .stage-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
       .stage, .audio-stage { background: var(--surface); border-radius: 22px; overflow: hidden; position: relative; }
-      .stage { min-height: 200px; display: flex; align-items: center; justify-content: center; }
-      .stage.has-img { background: transparent; min-height: 0; overflow: visible; }
-      .stage-frame { position: relative; display: inline-flex; max-width: 100%; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.14); }
-      .stage-frame img { max-width: 100%; max-height: 44dvh; width: auto; height: auto; display: block; cursor: zoom-in; }
+      .stage { height: 44svh; min-height: 280px; max-height: 420px; display: flex; align-items: center; justify-content: center; }
+      .stage.has-img { background: transparent; overflow: visible; }
+      .stage-frame { position: relative; height: 100%; max-width: 100%; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: 0 10px 30px rgba(0,0,0,.14); display: flex; align-items: center; justify-content: center; }
+      .stage-frame img { height: 100%; width: 100%; object-fit: cover; display: block; cursor: zoom-in; opacity: 0; transition: opacity .22s ease; }
+      .stage-frame img.loaded { opacity: 1; }
       .stage-empty { color: var(--label-3); display: grid; place-items: center; padding: 32px; }
-      .stage-save { position: absolute; right: 10px; bottom: 10px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--label); display: inline-flex; align-items: center; }
+      .stage-save { position: absolute; right: 10px; bottom: 10px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--label); display: inline-flex; align-items: center; z-index: 2; }
       .audio-stage { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
       .audio-stage audio { width: 100%; height: 44px; }
-      .filmstrip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
-      .filmstrip::-webkit-scrollbar { display: none; }
-      .thumb { width: 56px; height: 56px; flex-shrink: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--surface); }
-      .thumb.active { border-color: var(--blue); }
-      .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
       /* Composer & Controls */
       .composer { display: flex; flex-direction: column; gap: 12px; }
@@ -129,19 +125,28 @@
       .icon-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
       .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
-      /* Lightbox */
-      .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.94); z-index: 100; display: flex; flex-direction: column; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
-      .lb-bar { display: flex; align-items: center; justify-content: space-between; }
+      /* Full-Screen iOS Photos Lightbox */
+      .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; }
+      .lb-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(to bottom, rgba(0,0,0,.55), transparent); }
       .lb-pill { height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
-      .lb-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 12px 0; }
-      .lb-stage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 12px; }
-      .lb-meta { color: rgba(255,255,255,.68); font: 12px var(--mono); text-align: center; }
+      .lb-count { color: rgba(255,255,255,.82); font: 600 13px var(--mono); }
+      .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .lb-track::-webkit-scrollbar { display: none; }
+      .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: calc(62px + env(safe-area-inset-top)) 8px calc(108px + env(safe-area-inset-bottom)); }
+      .lb-slide img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+      .lb-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0,0,0,.68), transparent); }
+      .lb-meta { color: rgba(255,255,255,.72); font: 11px var(--mono); text-align: center; }
+      .lb-thumbs { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow-x: auto; padding: 4px 8px; border-radius: 16px; background: rgba(28,28,30,.52); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); scrollbar-width: none; }
+      .lb-thumbs::-webkit-scrollbar { display: none; }
+      .lb-thumb { width: 42px; height: 42px; flex-shrink: 0; border-radius: 8px; overflow: hidden; opacity: .45; border: 1.5px solid transparent; transition: opacity .18s, transform .18s var(--spring), border-color .18s; }
+      .lb-thumb.active { opacity: 1; border-color: #fff; transform: scale(1.08); }
+      .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
       @media (min-width: 820px) {
         .app { padding-bottom: 32px; }
         .studio { grid-template-columns: 380px 1fr; gap: 24px; }
         .composer { order: 1; } .stage-col { order: 2; }
-        .stage { min-height: 460px; } .stage-frame img { max-height: 74dvh; }
+        .stage { height: 70svh; max-height: 760px; }
         .sheet { border-radius: 28px; margin-bottom: 24px; }
       }
     </style>
@@ -169,7 +174,6 @@
       <main id="imageStudio" class="studio">
         <section class="stage-col">
           <div id="stage" class="stage"><div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div></div>
-          <div id="filmstrip" class="filmstrip hidden"></div>
         </section>
         <form id="genForm" class="composer">
           <div class="prompt-card">
@@ -262,9 +266,16 @@
     </div></div>
 
     <div id="lightbox" class="lightbox hidden">
-      <div class="lb-bar"><button id="lbClose" type="button" class="lb-pill">✕</button><a id="lbSave" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a></div>
-      <div class="lb-stage"><img id="lbImg" alt="" /></div>
-      <div id="lbMeta" class="lb-meta"></div>
+      <div class="lb-bar">
+        <button id="lbClose" type="button" class="lb-pill">✕</button>
+        <span id="lbCount" class="lb-count tabular"></span>
+        <a id="lbSave" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a>
+      </div>
+      <div id="lbTrack" class="lb-track"></div>
+      <div class="lb-foot">
+        <div id="lbMeta" class="lb-meta"></div>
+        <div id="lbThumbs" class="lb-thumbs hidden"></div>
+      </div>
     </div>
 
     <script>
@@ -392,11 +403,47 @@
         }
       }
 
-      function openLightbox(item) {
-        const url = mediaUrl(item.image_path);
-        $("lbImg").src = url; $("lbSave").href = url;
+      let lbIdx = 0;
+
+      function syncLightbox(idx, scrollTrack = false) {
+        if (!S.gallery.length) return;
+        lbIdx = Math.max(0, Math.min(idx, S.gallery.length - 1));
+        const item = S.gallery[lbIdx];
+        S.activeImg = item.id;
+        $("lbCount").textContent = S.gallery.length > 1 ? `${lbIdx + 1} / ${S.gallery.length}` : "";
+        $("lbSave").href = mediaUrl(item.image_path);
         $("lbMeta").textContent = [item.width && `${item.width}×${item.height}`, item.seed != null && `#${item.seed}`, item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`].filter(Boolean).join(" · ");
+        const thumbs = $("lbThumbs").children;
+        for (let i = 0; i < thumbs.length; i++) thumbs[i].classList.toggle("active", i === lbIdx);
+        thumbs[lbIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        if (scrollTrack) $("lbTrack").scrollTo({ left: lbIdx * $("lbTrack").clientWidth, behavior: "smooth" });
+      }
+
+      function openLightbox(item) {
+        const startIdx = Math.max(0, S.gallery.findIndex((x) => x.id === item.id));
+        const track = $("lbTrack");
+        const thumbs = $("lbThumbs");
+        track.replaceChildren();
+        thumbs.replaceChildren();
+        for (let i = 0; i < S.gallery.length; i++) {
+          const it = S.gallery[i];
+          track.append(el("div", { class: "lb-slide" }, el("img", { src: mediaUrl(it.image_path), alt: "" })));
+          if (S.gallery.length > 1) {
+            thumbs.append(el("button", {
+              type: "button", class: "lb-thumb",
+              onclick: () => syncLightbox(i, true),
+            }, el("img", { src: mediaUrl(it.thumb_path || it.image_path), loading: "lazy", alt: "" })));
+          }
+        }
+        thumbs.classList.toggle("hidden", S.gallery.length <= 1);
         $("lightbox").classList.remove("hidden");
+        track.scrollLeft = startIdx * track.clientWidth;
+        syncLightbox(startIdx, false);
+      }
+
+      function closeLightbox() {
+        $("lightbox").classList.add("hidden");
+        renderStage();
       }
 
       function renderStage() {
@@ -405,24 +452,17 @@
         if (!active?.image_path) { stage.classList.remove("has-img"); return; }
         S.activeImg = active.id;
         const url = mediaUrl(active.image_path);
+        const ratio = active.width && active.height ? `${active.width} / ${active.height}` : "9 / 16";
+        const img = el("img", { src: url, alt: "", onclick: () => openLightbox(active) });
+        img.onload = () => img.classList.add("loaded");
+        if (img.complete) img.classList.add("loaded");
         stage.classList.add("has-img");
         stage.replaceChildren(
-          el("div", { class: "stage-frame" },
-            el("img", { src: url, alt: "", onclick: () => openLightbox(active) }),
+          el("div", { class: "stage-frame", style: { aspectRatio: ratio } },
+            img,
             el("a", { class: "stage-save glass", href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Save" })
           )
         );
-        const strip = $("filmstrip");
-        strip.replaceChildren();
-        strip.classList.toggle("hidden", S.gallery.length <= 1);
-        if (S.gallery.length > 1) {
-          for (const item of S.gallery) {
-            strip.append(el("button", {
-              type: "button", class: `thumb ${item.id === S.activeImg ? "active" : ""}`,
-              onclick: () => { S.activeImg = item.id; renderStage(); },
-            }, el("img", { src: mediaUrl(item.thumb_path || item.image_path), loading: "lazy", alt: "" })));
-          }
-        }
       }
 
       function renderClips() {
@@ -569,8 +609,21 @@
         if (!p.value.includes(tw)) p.value = p.value ? `${tw}, ${p.value}` : tw;
         p.focus();
       };
-      $("lbClose").onclick = () => $("lightbox").classList.add("hidden");
-      $("lightbox").onclick = (e) => (e.target === $("lightbox") || e.target.classList.contains("lb-stage")) && $("lightbox").classList.add("hidden");
+      $("lbClose").onclick = closeLightbox;
+      let lbScrollTimer = null;
+      $("lbTrack").addEventListener("scroll", () => {
+        clearTimeout(lbScrollTimer);
+        lbScrollTimer = setTimeout(() => {
+          const w = $("lbTrack").clientWidth || 1;
+          syncLightbox(Math.round($("lbTrack").scrollLeft / w), false);
+        }, 60);
+      }, { passive: true });
+      document.addEventListener("keydown", (e) => {
+        if ($("lightbox").classList.contains("hidden")) return;
+        if (e.key === "Escape") closeLightbox();
+        else if (e.key === "ArrowLeft") syncLightbox(lbIdx - 1, true);
+        else if (e.key === "ArrowRight") syncLightbox(lbIdx + 1, true);
+      });
       $("lockBtn").onclick = () => lock();
 
       $("refAudioInput").onchange = () => {
