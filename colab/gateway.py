@@ -314,6 +314,16 @@ class Gateway:
             if not url:
                 raise RuntimeError("Failed to obtain trycloudflare.com URL")
             threading.Thread(target=lambda s=proc.stdout: [None for _ in s], daemon=True).start()
+            # Wait for Cloudflare edge routing to propagate before advertising the URL
+            hdrs = {"X-Hub-Secret": HUB_TOKEN} if HUB_TOKEN else {}
+            for _ in range(15):
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(f"{url}/health", headers=hdrs), timeout=3) as r:
+                        if r.status == 200:
+                            break
+                except Exception:
+                    pass
+                time.sleep(1)
             return proc, url
 
         self.tunnel_proc, self.tunnel_url = start_cf()

@@ -91,8 +91,10 @@ async function proxyTunnel(
       body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body,
     });
     if (resp.status === 530) {
-      await db.prepare(`DELETE FROM tunnels WHERE id = ?1`).bind(serviceId).run();
-      return json({ error: `Colab '${serviceId}' disconnected — restart via Start` }, 503);
+      if (Date.now() - Number(row.updated_at) >= 25_000) {
+        await db.prepare(`DELETE FROM tunnels WHERE id = ?1`).bind(serviceId).run();
+      }
+      return json({ error: "GPU warming up" }, 503);
     }
     const hdrs = new Headers(CORS);
     for (const h of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Content-Disposition", "Cache-Control"]) {
