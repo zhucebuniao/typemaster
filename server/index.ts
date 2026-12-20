@@ -71,7 +71,7 @@ async function proxyTunnel(
     .prepare(`SELECT url, updated_at FROM tunnels WHERE id = ?1`)
     .bind(serviceId)
     .first<{ url: string; updated_at: number }>();
-  if (!row || Date.now() - Number(row.updated_at) >= 45_000) {
+  if (!row || Date.now() - Number(row.updated_at) >= 90_000) {
     return json({ error: `Service '${serviceId}' is offline` }, 503);
   }
   const upstream = new URL(row.url + subPath);
@@ -140,7 +140,7 @@ export default {
         const now = Date.now();
         const services: Record<string, { online: boolean; meta: Record<string, unknown>; updated_at: number }> = {};
         for (const r of results) {
-          services[r.id] = { online: now - Number(r.updated_at) < 45_000, meta: parseJson(r.meta, {}), updated_at: r.updated_at };
+          services[r.id] = { online: now - Number(r.updated_at) < 90_000, meta: parseJson(r.meta, {}), updated_at: r.updated_at };
         }
         const c = services.colab;
         return json({ online: c?.online ?? false, meta: c?.meta ?? null, updated_at: c?.updated_at ?? null, services });

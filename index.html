@@ -79,6 +79,8 @@
       .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
       .stage.has-img { background: transparent; overflow: visible; }
       .stage-frame { position: relative; height: 100%; max-width: 100%; border-radius: 22px; overflow: hidden; background: var(--surface); box-shadow: 0 10px 30px rgba(0,0,0,.14); display: flex; align-items: center; justify-content: center; }
+      .stage-frame.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, var(--fill) 50%, transparent 70%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; pointer-events: none; }
+      @keyframes shimmer { to { background-position: -200% 0; } }
       .stage-frame img { height: 100%; width: 100%; object-fit: cover; display: block; cursor: zoom-in; opacity: 0; transition: opacity .22s ease; }
       .stage-frame img.loaded { opacity: 1; }
       .stage-empty { color: var(--label-3); display: grid; place-items: center; padding: 32px; }
@@ -480,16 +482,24 @@
         S.activeImg = active.id;
         const url = mediaUrl(active.image_path);
         const ratio = active.width && active.height ? `${active.width} / ${active.height}` : "9 / 16";
-        const img = el("img", { src: url, alt: "", onclick: () => openLightbox(active) });
-        img.onload = () => img.classList.add("loaded");
-        if (img.complete) img.classList.add("loaded");
+        const frame = el("div", { class: "stage-frame loading", style: { aspectRatio: ratio } });
+        const img = el("img", { alt: "", onclick: () => openLightbox(active) });
+        let tries = 0;
+        img.onload = () => { img.classList.add("loaded"); frame.classList.remove("loading"); };
+        img.onerror = () => {
+          if (tries < 3) {
+            tries++;
+            setTimeout(() => { img.src = `${url}&r=${tries}`; }, 800 * tries);
+          } else {
+            frame.classList.remove("loading");
+            toast("Image load failed, tap to retry", "err");
+          }
+        };
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); frame.classList.remove("loading"); }
         stage.classList.add("has-img");
-        stage.replaceChildren(
-          el("div", { class: "stage-frame", style: { aspectRatio: ratio } },
-            img,
-            el("a", { class: "stage-save glass", href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Save" })
-          )
-        );
+        frame.append(img, el("a", { class: "stage-save glass", href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Save" }));
+        stage.replaceChildren(frame);
       }
 
       function renderClips() {
