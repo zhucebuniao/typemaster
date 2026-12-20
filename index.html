@@ -66,7 +66,7 @@
       #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       /* Full-Height Hero Stage */
-      .stage-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .stage-area { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 60px; }
       .stage-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
       .stage, .audio-stage { background: var(--surface); border-radius: 22px; overflow: hidden; position: relative; }
       .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -83,16 +83,21 @@
       #clipList { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 
       /* Single-Line Chat Composer Dock */
-      .chat-dock { width: 100%; max-width: 680px; margin: 0 auto; border-radius: 26px; padding: 6px; display: flex; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+      .chat-dock { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 75; max-width: 680px; margin: 0 auto; border-radius: 26px; padding: 6px; display: flex; align-items: flex-end; gap: 6px; }
       .dock-plus { width: 36px; height: 36px; border-radius: 999px; background: var(--fill); color: var(--label); display: grid; place-items: center; flex-shrink: 0; position: relative; }
       .dock-plus.has-active { color: var(--blue); background: rgba(0,122,255,.14); }
       .dock-plus.has-active::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
-      .dock-input { flex: 1; min-width: 0; min-height: 36px; max-height: 112px; border: none; background: transparent; color: var(--label); font: 16px/22px var(--font); padding: 7px 4px; resize: none; outline: none; overflow-y: auto; }
+      .dock-input { flex: 1; min-width: 0; min-height: 36px; max-height: 45svh; border: none; background: transparent; color: var(--label); font: 16px/22px var(--font); padding: 7px 4px; resize: none; outline: none; overflow-y: auto; }
       .dock-input::placeholder { color: var(--label-3); }
+      .dock-clear { width: 24px; height: 24px; margin-bottom: 6px; border-radius: 999px; background: var(--fill-2); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
       .dock-send { min-width: 36px; height: 36px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
       .dock-send.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.26); transition: width .28s var(--spring); }
       .dock-send > * { position: relative; z-index: 1; }
+      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; position: relative; }
+      .file-row input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+      .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
+      .file-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       /* Parameters & Controls inside Sheets */
       .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -190,17 +195,15 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
         <textarea id="composerInput" class="dock-input" rows="1" placeholder="Prompt..."></textarea>
+        <button id="clearInputBtn" type="button" class="dock-clear hidden" aria-label="Clear">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
         <button id="sendBtn" type="submit" class="dock-send" aria-label="Send"></button>
       </form>
     </div>
 
     <div id="paramsSheet" class="backdrop"><div class="sheet">
       <div class="grabber"></div>
-      <div class="sheet-head">
-        <span id="paramsTitle" class="sheet-title">Parameters</span>
-        <button id="refreshLorasBtn" type="button" class="icon-btn" aria-label="Refresh LoRAs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
-        <button id="clearCloneBtn" type="button" class="sub hidden" style="color:var(--red)">Clear Clone</button>
-      </div>
 
       <div id="imgParams" class="sheet-section" style="flex:1">
         <div class="param-grid">
@@ -217,13 +220,14 @@
           </div>
           <label class="field">
             <span class="sub">Seed</span>
-            <input id="seedInput" class="field-input mono tabular" type="number" placeholder="random" />
+            <input id="seedInput" class="field-input mono tabular" type="number" placeholder="—" />
           </label>
         </div>
         <div class="slider-row">
           <span class="sub">LoRA</span>
           <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
           <span id="scaleVal" class="sub tabular" style="min-width:34px;text-align:right">0.80</span>
+          <button id="refreshLorasBtn" type="button" class="icon-btn" style="width:28px;height:28px" aria-label="Refresh"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
         </div>
         <div id="triggerRow" class="chip-row hidden"><button id="triggerChip" type="button" class="chip"></button></div>
         <div class="sheet-scroll"><div id="loraList" class="list"></div></div>
@@ -236,8 +240,12 @@
           <button type="button" class="chip cue" data-cue="(laugh)">(laugh)</button>
         </div>
         <div class="param-grid">
-          <label class="field" style="grid-column:1 / -1">
-            <input id="ttsStyle" class="field-input" type="text" placeholder="Voice style (optional)" />
+          <label class="field">
+            <input id="ttsStyle" class="field-input" type="text" placeholder="Style" />
+          </label>
+          <label class="field">
+            <span class="sub">Seed</span>
+            <input id="ttsSeed" class="field-input mono tabular" type="number" placeholder="—" />
           </label>
         </div>
         <div class="slider-row">
@@ -245,17 +253,22 @@
           <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" />
           <span id="cfgVal" class="sub tabular" style="min-width:26px;text-align:right">4.0</span>
         </div>
-        <label class="field">
-          <span class="sub">Seed</span>
-          <input id="ttsSeed" class="field-input mono tabular" type="number" placeholder="random" />
-        </label>
-        <div class="list" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span class="sub">Voice Clone</span>
-            <span id="cloneName" class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <div class="list">
+          <div style="display:flex;align-items:center;padding-right:10px">
+            <label class="file-row" style="flex:1;min-width:0">
+              <input id="refAudioInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.mp4" />
+              <span class="file-label">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                <span id="cloneName">Clone</span>
+              </span>
+            </label>
+            <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red)" aria-label="Clear">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
           </div>
-          <input id="refAudioInput" type="file" accept="audio/*" style="font-size:13px;color:var(--label-2)" />
-          <textarea id="refTextInput" class="field-input" rows="2" style="border-top:.5px solid var(--sep);padding-top:8px;resize:none" placeholder="Exact transcript of reference audio..."></textarea>
+          <div style="padding:8px 12px 10px;border-top:.5px solid var(--sep)">
+            <textarea id="refTextInput" class="field-input" rows="2" style="resize:none" placeholder="Transcript..."></textarea>
+          </div>
         </div>
       </div>
     </div></div>
@@ -340,7 +353,9 @@
       function autoGrow() {
         const ta = $("composerInput");
         ta.style.height = "auto";
-        ta.style.height = `${Math.min(112, Math.max(36, ta.scrollHeight))}px`;
+        const maxH = Math.round(window.innerHeight * 0.45);
+        ta.style.height = `${Math.min(maxH, Math.max(36, ta.scrollHeight))}px`;
+        $("clearInputBtn").classList.toggle("hidden", !ta.value);
       }
 
       function toast(msg, state = "", sticky = false) {
@@ -398,7 +413,7 @@
         } else {
           btn.disabled = false;
           btn.classList.add("pill");
-          btn.replaceChildren(el("span", { textContent: `Load ${MODEL_NAME[target]}` }));
+          btn.replaceChildren(el("span", { textContent: "Load" }));
         }
       }
 
@@ -494,12 +509,11 @@
 
       function syncParamsSheet() {
         const isImg = S.mode === "image";
-        $("paramsTitle").textContent = isImg ? "Image Parameters" : "TTS Parameters";
         $("imgParams").classList.toggle("hidden", !isImg);
         $("ttsParams").classList.toggle("hidden", isImg);
-        $("refreshLorasBtn").classList.toggle("hidden", !isImg);
-        $("clearCloneBtn").classList.toggle("hidden", isImg || !S.refB64);
-        $("cloneName").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "";
+        $("clearCloneBtn").classList.toggle("hidden", !S.refB64);
+        $("cloneName").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "Clone";
+        $("cloneName").style.color = S.refB64 ? "var(--blue)" : "";
         if (isImg) renderLoras();
       }
 
@@ -739,7 +753,7 @@
         let sy = 0, dy = 0, active = false;
         sheet.addEventListener("touchstart", (e) => {
           if (e.touches.length !== 1) return;
-          if (e.target.closest("input, textarea, select, .slider-row")) return;
+          if (e.target.closest("input, textarea, select, label, .slider-row")) return;
           if (scrollEl && scrollEl.contains(e.target) && scrollEl.scrollTop > 0) return;
           sy = e.touches[0].clientY; dy = 0; active = true;
         }, { passive: true });
@@ -768,6 +782,12 @@
       $("modeSelect").onchange = () => switchMode($("modeSelect").value);
       $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
       $("composerInput").oninput = () => { S.drafts[S.mode] = $("composerInput").value; autoGrow(); };
+      $("clearInputBtn").onclick = () => {
+        $("composerInput").value = "";
+        S.drafts[S.mode] = "";
+        autoGrow();
+        $("composerInput").focus();
+      };
       $("composerInput").onkeydown = (e) => {
         if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(hover: hover)").matches) {
           e.preventDefault();
@@ -851,8 +871,10 @@
         if (!f) return;
         S.refName = f.name;
         S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
+        $("cloneName").textContent = f.name.replace(/\.[^.]+$/, "");
         const r = new FileReader();
         r.onload = () => { S.refB64 = String(r.result || "").split(",")[1] || ""; syncParamsSheet(); syncParamsBadge(); };
+        r.onerror = () => toast("Audio read failed", "err");
         r.readAsDataURL(f);
       };
       $("clearCloneBtn").onclick = () => {
