@@ -9,7 +9,7 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #F2F2F7; --surface: #FFF; --glass: rgba(255,255,255,.74);
+        --bg: #F2F2F7; --surface: #FFF; --glass: rgba(255,255,255,.78);
         --glass-border: rgba(255,255,255,.72);
         --glass-shadow: 0 8px 28px rgba(0,0,0,.08), inset 0 .5px 0 rgba(255,255,255,.9);
         --sep: rgba(60,60,67,.14); --fill: rgba(120,120,128,.12); --fill-2: rgba(120,120,128,.22);
@@ -21,7 +21,7 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #000; --surface: #1C1C1E; --glass: rgba(36,36,40,.72);
+          --bg: #000; --surface: #1C1C1E; --glass: rgba(36,36,40,.76);
           --glass-border: rgba(255,255,255,.14);
           --glass-shadow: 0 12px 32px rgba(0,0,0,.48), inset 0 .5px 0 rgba(255,255,255,.18);
           --sep: rgba(84,84,88,.48); --fill: rgba(120,120,128,.24); --fill-2: rgba(120,120,128,.36);
@@ -31,7 +31,7 @@
         }
       }
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-      html, body { min-height: 100%; background: var(--bg); color: var(--label); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+      html, body { height: 100%; background: var(--bg); color: var(--label); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
       .hidden { display: none !important; }
       .tabular { font-variant-numeric: tabular-nums; }
       .glass { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); border: .5px solid var(--glass-border); box-shadow: var(--glass-shadow); }
@@ -47,30 +47,27 @@
       .dot.pulse { animation: pulse 1.2s ease-in-out infinite; }
 
       /* Lock */
-      .lock-screen { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+      .lock-screen { height: 100svh; display: grid; place-items: center; padding: 24px; }
       .lock-card { width: 100%; max-width: 320px; border-radius: 28px; padding: 28px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
       .lock-card.shake { animation: shake .34s var(--spring); }
       @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 55%{transform:translateX(7px)} 80%{transform:translateX(-4px)} }
       .glyph { width: 48px; height: 48px; border-radius: 14px; background: var(--blue); color: #fff; display: grid; place-items: center; }
       .ios-input { width: 100%; height: 44px; border-radius: 14px; border: .5px solid var(--sep); background: var(--fill); color: var(--label); font: 16px var(--font); padding: 0 14px; text-align: center; outline: none; }
       .ios-input:focus { border-color: var(--blue); background: var(--surface); }
-
-      /* Primary Progress Button */
-      .btn-primary { width: 100%; height: 48px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; position: relative; overflow: hidden; }
-      .btn-primary.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.24); transition: width .28s var(--spring); }
-      .btn-primary > span { position: relative; z-index: 1; }
+      .btn-primary { width: 100%; height: 46px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
 
       /* Studio Shell */
-      .app { height: 100svh; max-width: 980px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+      .app { height: 100svh; max-width: 960px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
       .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; flex-shrink: 0; }
       .mode-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
       .mode-select { -webkit-appearance: none; appearance: none; height: 34px; padding: 0 28px 0 13px; border-radius: 999px; color: var(--label); font: 600 13px var(--font); cursor: pointer; outline: none; }
+      .select-chevron { position: absolute; right: 10px; color: var(--label-2); pointer-events: none; }
       .status-pill { height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: calc(100% - 104px); }
       #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .studio { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 
-      /* Stage & Media */
-      .stage-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+      /* Full-Height Hero Stage */
+      .stage-area { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .stage-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
       .stage, .audio-stage { background: var(--surface); border-radius: 22px; overflow: hidden; position: relative; }
       .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
       .stage.has-img { background: transparent; overflow: visible; }
@@ -85,27 +82,31 @@
       .audio-stage audio { width: 100%; height: 44px; }
       #clipList { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 
-      /* Composer & Controls */
-      .composer { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-      .prompt-card { background: var(--surface); border-radius: 22px; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 8px; }
-      .prompt-input { width: 100%; height: 76px; border: none; background: transparent; color: var(--label); font: 16px/1.45 var(--font); resize: none; outline: none; }
-      .prompt-input::placeholder, .style-input::placeholder { color: var(--label-3); }
-      .prompt-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: .5px solid var(--sep); }
-      .chip { height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(0,122,255,.12); color: var(--blue); font: 500 12px var(--mono); }
-      .seed-inline { display: inline-flex; align-items: center; gap: 4px; color: var(--label-3); font: 12px var(--mono); margin-left: auto; }
-      .seed-inline input { width: 78px; border: none; background: transparent; color: var(--label-2); font: 12px var(--mono); text-align: right; outline: none; }
-      .style-input { width: 100%; height: 40px; border-radius: 14px; border: none; background: var(--surface); color: var(--label); font: 14px var(--font); padding: 0 14px; outline: none; }
-      .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-      .pill-ctrl { height: 36px; padding: 0 12px; border-radius: 12px; background: var(--surface); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-      .pill-ctrl.active { color: var(--blue); }
-      .pill-ctrl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
-      .select-wrap { position: relative; margin-left: auto; display: inline-flex; align-items: center; }
-      .pill-select { -webkit-appearance: none; appearance: none; height: 36px; padding: 0 30px 0 12px; border-radius: 12px; border: none; background: var(--surface); color: var(--label); font: 500 13px var(--mono); cursor: pointer; outline: none; }
-      .select-chevron { position: absolute; right: 10px; color: var(--label-2); pointer-events: none; }
+      /* Single-Line Chat Composer Dock */
+      .chat-dock { width: 100%; max-width: 680px; margin: 0 auto; border-radius: 26px; padding: 6px; display: flex; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+      .dock-plus { width: 36px; height: 36px; border-radius: 999px; background: var(--fill); color: var(--label); display: grid; place-items: center; flex-shrink: 0; position: relative; }
+      .dock-plus.has-active { color: var(--blue); background: rgba(0,122,255,.14); }
+      .dock-plus.has-active::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+      .dock-input { flex: 1; min-width: 0; min-height: 36px; max-height: 112px; border: none; background: transparent; color: var(--label); font: 16px/22px var(--font); padding: 7px 4px; resize: none; outline: none; overflow-y: auto; }
+      .dock-input::placeholder { color: var(--label-3); }
+      .dock-send { min-width: 36px; height: 36px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; white-space: nowrap; }
+      .dock-send.pill { padding: 0 14px; }
+      .dock-send.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.26); transition: width .28s var(--spring); }
+      .dock-send > * { position: relative; z-index: 1; }
+
+      /* Parameters & Controls inside Sheets */
+      .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .field { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; position: relative; }
+      .field-select { -webkit-appearance: none; appearance: none; border: none; background: transparent; color: var(--label); font: 500 13px var(--mono); padding-right: 18px; outline: none; cursor: pointer; text-align: right; }
+      .field-input { width: 100%; border: none; background: transparent; color: var(--label); font: 14px var(--font); outline: none; }
+      .field-input.mono { font: 13px var(--mono); text-align: right; width: 84px; }
+      .field-input::placeholder { color: var(--label-3); }
+      .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+      .chip { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(0,122,255,.12); color: var(--blue); font: 500 12px var(--mono); }
       .gpu-picker { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fill); padding: 3px; border-radius: 12px; }
       .gpu-opt { height: 32px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--label-2); }
       .gpu-opt.active { background: var(--surface); color: var(--label); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-      .slider-row { background: var(--surface); border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
+      .slider-row { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
       input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
       input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--fill-2); }
       input[type="range"].ios-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
@@ -119,13 +120,14 @@
       .clip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
       .backdrop { position: fixed; inset: 0; background: transparent; z-index: 80; display: flex; align-items: flex-end; justify-content: center; visibility: hidden; pointer-events: none; transition: background .22s, visibility .22s; }
       .backdrop.open { background: var(--scrim); visibility: visible; pointer-events: auto; }
-      .sheet { width: 100%; max-width: 480px; max-height: 76dvh; background: var(--bg); border-radius: 28px 28px 0 0; padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .32s var(--spring); }
+      .sheet { width: 100%; max-width: 480px; max-height: 78svh; background: var(--bg); border-radius: 28px 28px 0 0; padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .32s var(--spring); }
       .backdrop.open .sheet { transform: translateY(0); }
-      .grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-3); margin: 0 auto; }
-      .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
+      .grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-3); margin: 0 auto; flex-shrink: 0; }
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; flex-shrink: 0; }
       .sheet-title { font-size: 16px; font-weight: 600; }
       .icon-btn { width: 32px; height: 32px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
-      .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+      .sheet-section { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 
       /* Full-Screen iOS Photos Lightbox */
       .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; touch-action: pan-x; }
@@ -135,7 +137,7 @@
       .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; transition: transform .22s var(--spring); }
       .lb-track.dragging { transition: none; }
       .lb-track::-webkit-scrollbar { display: none; }
-      .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; }
       .lb-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .lb-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0,0,0,.72), transparent); }
       .lb-actions { display: flex; align-items: center; gap: 8px; }
@@ -147,10 +149,7 @@
       .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
       @media (min-width: 820px) {
-        .app { padding-bottom: 24px; }
-        .studio { display: grid; grid-template-columns: 380px 1fr; gap: 24px; align-items: stretch; }
-        .composer { order: 1; } .stage-col { order: 2; height: 100%; }
-        .prompt-input { height: 120px; }
+        .app { padding-bottom: 20px; }
         .sheet { border-radius: 28px; margin-bottom: 24px; }
       }
     </style>
@@ -176,87 +175,89 @@
         <button id="statusPill" type="button" class="status-pill glass"><span id="statusDot" class="dot"></span><span id="statusText">L4</span></button>
       </header>
 
-      <main id="imageStudio" class="studio">
-        <section class="stage-col">
+      <main class="stage-area">
+        <section id="imageStudio" class="stage-col">
           <div id="stage" class="stage"><div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div></div>
         </section>
-        <form id="genForm" class="composer" novalidate>
-          <div class="prompt-card">
-            <textarea id="promptInput" class="prompt-input" placeholder="Prompt..." required></textarea>
-            <div class="prompt-foot">
-              <button id="triggerChip" type="button" class="chip hidden"></button>
-              <label class="seed-inline"><input id="seedInput" class="tabular" type="number" placeholder="seed" /></label>
-            </div>
-          </div>
-          <div class="controls-bar">
-            <button id="loraBtn" type="button" class="pill-ctrl">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-              <span id="loraBtnText" class="pill-ctrl-name">LoRA</span>
-            </button>
-            <div class="select-wrap">
-              <select id="sizeSelect" class="pill-select tabular" aria-label="Image size">
-                <option value="576x1024" selected>576×1024</option>
-                <option value="768x1024">768×1024</option>
-                <option value="1024x1024">1024×1024</option>
-                <option value="1024x768">1024×768</option>
-                <option value="1024x576">1024×576</option>
-              </select>
-              <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-            </div>
-          </div>
-          <button id="genBtn" type="submit" class="btn-primary"><span>Generate</span></button>
-        </form>
-      </main>
-
-      <main id="ttsStudio" class="studio hidden">
-        <section class="stage-col">
+        <section id="ttsStudio" class="stage-col hidden">
           <div id="audioStage" class="audio-stage"><div class="stage-empty" style="padding:18px 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div></div>
           <div id="clipList" class="list hidden"></div>
         </section>
-        <form id="ttsForm" class="composer" novalidate>
-          <div class="prompt-card">
-            <textarea id="ttsText" class="prompt-input" placeholder="Text..." required></textarea>
-            <div class="prompt-foot">
-              <div style="display:flex;gap:6px">
-                <button type="button" class="chip cue" data-cue="[笑]">[笑]</button>
-                <button type="button" class="chip cue" data-cue="[叹气]">[叹气]</button>
-                <button type="button" class="chip cue" data-cue="(laugh)">(laugh)</button>
-              </div>
-              <label class="seed-inline"><input id="ttsSeed" class="tabular" type="number" placeholder="seed" /></label>
-            </div>
-          </div>
-          <input id="ttsStyle" class="style-input" type="text" placeholder="Voice style (optional)" />
-          <div class="controls-bar">
-            <button id="cloneBtn" type="button" class="pill-ctrl">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-              <span id="cloneBtnText" class="pill-ctrl-name">Clone</span>
-            </button>
-            <div class="slider-row" style="flex:1">
-              <span class="sub">CFG</span>
-              <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" />
-              <span id="cfgVal" class="sub tabular" style="min-width:24px;text-align:right">4.0</span>
-            </div>
-          </div>
-          <button id="speakBtn" type="submit" class="btn-primary"><span>Speak</span></button>
-        </form>
       </main>
+
+      <form id="chatDock" class="chat-dock glass" novalidate>
+        <button id="paramsBtn" type="button" class="dock-plus" aria-label="Parameters">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <textarea id="composerInput" class="dock-input" rows="1" placeholder="Prompt..."></textarea>
+        <button id="sendBtn" type="submit" class="dock-send" aria-label="Send"></button>
+      </form>
     </div>
 
-    <div id="loraSheet" class="backdrop"><div class="sheet">
+    <div id="paramsSheet" class="backdrop"><div class="sheet">
       <div class="grabber"></div>
-      <div class="sheet-head"><span class="sheet-title">LoRA</span><button id="refreshLorasBtn" type="button" class="icon-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button></div>
-      <div class="slider-row"><input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" /><span id="scaleVal" class="sub tabular" style="min-width:34px;text-align:right">0.80</span></div>
-      <div class="sheet-scroll"><div id="loraList" class="list"></div></div>
-    </div></div>
-
-    <div id="cloneSheet" class="backdrop"><div class="sheet">
-      <div class="grabber"></div>
-      <div class="sheet-head"><span class="sheet-title">Voice Clone</span><button id="clearCloneBtn" type="button" class="sub" style="color:var(--red)">Clear</button></div>
-      <div class="list" style="padding:14px;display:flex;flex-direction:column;gap:12px">
-        <input id="refAudioInput" type="file" accept="audio/*" style="font-size:13px;color:var(--label-2)" />
-        <textarea id="refTextInput" class="prompt-input" style="min-height:64px;font-size:14px;border-top:.5px solid var(--sep);padding-top:10px" placeholder="Exact transcript of reference audio..."></textarea>
+      <div class="sheet-head">
+        <span id="paramsTitle" class="sheet-title">Parameters</span>
+        <button id="refreshLorasBtn" type="button" class="icon-btn" aria-label="Refresh LoRAs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+        <button id="clearCloneBtn" type="button" class="sub hidden" style="color:var(--red)">Clear Clone</button>
       </div>
-      <button id="doneCloneBtn" type="button" class="btn-primary"><span>Done</span></button>
+
+      <div id="imgParams" class="sheet-section" style="flex:1">
+        <div class="param-grid">
+          <div class="field">
+            <span class="sub">Size</span>
+            <select id="sizeSelect" class="field-select tabular" aria-label="Image size">
+              <option value="576x1024" selected>576×1024</option>
+              <option value="768x1024">768×1024</option>
+              <option value="1024x1024">1024×1024</option>
+              <option value="1024x768">1024×768</option>
+              <option value="1024x576">1024×576</option>
+            </select>
+            <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <label class="field">
+            <span class="sub">Seed</span>
+            <input id="seedInput" class="field-input mono tabular" type="number" placeholder="random" />
+          </label>
+        </div>
+        <div class="slider-row">
+          <span class="sub">LoRA</span>
+          <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
+          <span id="scaleVal" class="sub tabular" style="min-width:34px;text-align:right">0.80</span>
+        </div>
+        <div id="triggerRow" class="chip-row hidden"><button id="triggerChip" type="button" class="chip"></button></div>
+        <div class="sheet-scroll"><div id="loraList" class="list"></div></div>
+      </div>
+
+      <div id="ttsParams" class="sheet-section hidden">
+        <div class="chip-row">
+          <button type="button" class="chip cue" data-cue="[笑]">[笑]</button>
+          <button type="button" class="chip cue" data-cue="[叹气]">[叹气]</button>
+          <button type="button" class="chip cue" data-cue="(laugh)">(laugh)</button>
+        </div>
+        <div class="param-grid">
+          <label class="field" style="grid-column:1 / -1">
+            <input id="ttsStyle" class="field-input" type="text" placeholder="Voice style (optional)" />
+          </label>
+        </div>
+        <div class="slider-row">
+          <span class="sub">CFG</span>
+          <input id="cfgRange" class="ios-slider" type="range" min="1" max="6" step="0.5" value="4" />
+          <span id="cfgVal" class="sub tabular" style="min-width:26px;text-align:right">4.0</span>
+        </div>
+        <label class="field">
+          <span class="sub">Seed</span>
+          <input id="ttsSeed" class="field-input mono tabular" type="number" placeholder="random" />
+        </label>
+        <div class="list" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span class="sub">Voice Clone</span>
+            <span id="cloneName" class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          </div>
+          <input id="refAudioInput" type="file" accept="audio/*" style="font-size:13px;color:var(--label-2)" />
+          <textarea id="refTextInput" class="field-input" rows="2" style="border-top:.5px solid var(--sep);padding-top:8px;resize:none" placeholder="Exact transcript of reference audio..."></textarea>
+        </div>
+      </div>
     </div></div>
 
     <div id="powerSheet" class="backdrop"><div class="sheet">
@@ -302,18 +303,32 @@
         kids.forEach((c) => c != null && n.append(c));
         return n;
       };
+      const sendIcon = () => {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", "18"); svg.setAttribute("height", "18"); svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2.4"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+        const p1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        p1.setAttribute("x1", "12"); p1.setAttribute("y1", "19"); p1.setAttribute("x2", "12"); p1.setAttribute("y2", "5");
+        const p2 = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        p2.setAttribute("points", "5 12 12 5 19 12");
+        svg.append(p1, p2);
+        return svg;
+      };
 
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
         mode: "image", gpuTier: "L4", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
         gpu: null, activeJob: null, macOnline: false, busy: false,
         gallery: [], activeImg: null, clips: [], activeClip: null, historyLoaded: false,
+        drafts: { image: "", tts: "" },
         refB64: "", refExt: ".wav", refName: "",
       };
       let toastTimer = null;
       let statusNotice = null;
 
       const MODEL_NAME = { zimage: "Z-Image", tts: "Breeze-TTS-2" };
+      const curModelId = () => (S.mode === "image" ? "zimage" : "tts");
       const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
       const isGpuOnline = () => Boolean(S.gpu?.online);
       const gpuMeta = () => S.gpu?.meta || {};
@@ -321,6 +336,12 @@
       const gpuState = () => gpuMeta().state || "idle";
       const isModelReady = (m) => isGpuOnline() && activeModel() === m && gpuState() === "ready";
       const shortGpu = (name) => (String(name || S.gpuTier).match(/\b(T4|L4|A100|H100|V100)\b/i)?.[1] || S.gpuTier).toUpperCase();
+
+      function autoGrow() {
+        const ta = $("composerInput");
+        ta.style.height = "auto";
+        ta.style.height = `${Math.min(112, Math.max(36, ta.scrollHeight))}px`;
+      }
 
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
@@ -345,33 +366,48 @@
         return res.json();
       }
 
-      function setBusy(v) {
-        S.busy = v;
+      function syncParamsBadge() {
+        const active = S.mode === "image" ? Boolean(S.lora) : Boolean(S.refB64 || $("ttsStyle").value.trim());
+        $("paramsBtn").classList.toggle("has-active", active);
+      }
+
+      function syncSendBtn() {
+        const btn = $("sendBtn");
         const online = isGpuOnline();
         const st = gpuState();
         const cur = activeModel();
+        const target = curModelId();
         const switching = online && (st === "preparing" || st === "loading");
-        const setPrimary = (btn, modelId, readyLabel) => {
-          if (v) { btn.disabled = true; return; }
-          if (!online) {
-            btn.disabled = true;
-            const jobStage = (S.activeJob?.status === "running" || S.activeJob?.status === "queued") ? (S.activeJob.result?.stage || "Starting GPU") : readyLabel;
-            btn.replaceChildren(el("span", { textContent: jobStage }));
-            return;
-          }
-          if (cur === modelId && st === "ready") {
-            btn.disabled = false;
-            btn.replaceChildren(el("span", { textContent: readyLabel }));
-          } else if (switching) {
-            btn.disabled = true;
-            btn.replaceChildren(el("span", { textContent: gpuMeta().stage || `Loading ${MODEL_NAME[modelId]}` }));
-          } else {
-            btn.disabled = false;
-            btn.replaceChildren(el("span", { textContent: `Load ${MODEL_NAME[modelId]}` }));
-          }
-        };
-        setPrimary($("genBtn"), "zimage", "Generate");
-        setPrimary($("speakBtn"), "tts", "Speak");
+        if (S.busy) { btn.disabled = true; return; }
+        btn.classList.remove("has-progress");
+        btn.style.removeProperty("--pct");
+        if (!online) {
+          btn.disabled = true;
+          btn.classList.remove("pill");
+          btn.replaceChildren(sendIcon());
+          return;
+        }
+        if (cur === target && st === "ready") {
+          btn.disabled = false;
+          btn.classList.remove("pill");
+          btn.replaceChildren(sendIcon());
+        } else if (switching) {
+          btn.disabled = true;
+          btn.classList.add("pill");
+          btn.replaceChildren(el("span", { textContent: "Loading…" }));
+        } else {
+          btn.disabled = false;
+          btn.classList.add("pill");
+          btn.replaceChildren(el("span", { textContent: `Load ${MODEL_NAME[target]}` }));
+        }
+      }
+
+      function setBusy(v) {
+        S.busy = v;
+        const online = isGpuOnline();
+        const cur = activeModel();
+        const switching = online && (gpuState() === "preparing" || gpuState() === "loading");
+        syncSendBtn();
         $("refreshLorasBtn").disabled = v || !isModelReady("zimage");
         $("startBtn").disabled = v || !S.macOnline || online;
         $("stopBtn").disabled = v || !S.macOnline || !online;
@@ -432,14 +468,14 @@
           $("statusText").textContent = pillText;
           $("statusDot").className = pillDot;
         }
+        syncSendBtn();
       }
 
       function renderLoras() {
         const cur = S.loras.find((l) => l.gdrive_uri === S.lora);
-        $("loraBtn").classList.toggle("active", Boolean(cur));
-        $("loraBtnText").textContent = cur ? cur.name.replace(/\.safetensors$/, "") : "LoRA";
         $("triggerChip").textContent = cur?.trigger_word ? `+ ${cur.trigger_word}` : "";
-        $("triggerChip").classList.toggle("hidden", !cur?.trigger_word);
+        $("triggerRow").classList.toggle("hidden", !cur?.trigger_word);
+        syncParamsBadge();
 
         const list = $("loraList");
         list.replaceChildren();
@@ -451,13 +487,23 @@
           );
           list.append(el("button", {
             type: "button", class: "row",
-            onclick: () => { S.lora = item.gdrive_uri; renderLoras(); $("loraSheet").classList.remove("open"); },
+            onclick: () => { S.lora = item.gdrive_uri; renderLoras(); },
           }, info, item.gdrive_uri === S.lora ? el("span", { textContent: "✓", style: { color: "var(--blue)", fontWeight: "700" } }) : null));
         }
       }
 
-      let lbIdx = 0;
+      function syncParamsSheet() {
+        const isImg = S.mode === "image";
+        $("paramsTitle").textContent = isImg ? "Image Parameters" : "TTS Parameters";
+        $("imgParams").classList.toggle("hidden", !isImg);
+        $("ttsParams").classList.toggle("hidden", isImg);
+        $("refreshLorasBtn").classList.toggle("hidden", !isImg);
+        $("clearCloneBtn").classList.toggle("hidden", isImg || !S.refB64);
+        $("cloneName").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "";
+        if (isImg) renderLoras();
+      }
 
+      let lbIdx = 0;
       function syncLightbox(idx, scrollTrack = false) {
         if (!S.gallery.length) return;
         lbIdx = Math.max(0, Math.min(idx, S.gallery.length - 1));
@@ -471,9 +517,23 @@
         if (scrollTrack) $("lbTrack").scrollTo({ left: lbIdx * $("lbTrack").clientWidth, behavior: "smooth" });
       }
 
+      function switchMode(next) {
+        S.drafts[S.mode] = $("composerInput").value;
+        S.mode = next;
+        $("modeSelect").value = next;
+        $("imageStudio").classList.toggle("hidden", next !== "image");
+        $("ttsStudio").classList.toggle("hidden", next !== "tts");
+        $("composerInput").placeholder = next === "image" ? "Prompt..." : "Text...";
+        $("composerInput").value = S.drafts[next] || "";
+        autoGrow();
+        syncParamsBadge();
+        syncPower();
+      }
+
       function reuseItem(item) {
         if (!item) return;
-        if (item.prompt) $("promptInput").value = item.prompt;
+        if (S.mode !== "image") switchMode("image");
+        if (item.prompt) { $("composerInput").value = item.prompt; S.drafts.image = item.prompt; autoGrow(); }
         S.lora = item.lora || "";
         if (item.lora_scale != null) {
           $("scaleRange").value = String(item.lora_scale);
@@ -484,10 +544,7 @@
         if (item.width && item.height) {
           const key = `${item.width}x${item.height}`;
           const sel = $("sizeSelect");
-          if (Array.from(sel.options).some((o) => o.value === key)) {
-            S.size = key;
-            sel.value = key;
-          }
+          if (Array.from(sel.options).some((o) => o.value === key)) { S.size = key; sel.value = key; }
         }
         closeLightbox();
         toast("Reused", "ok");
@@ -534,13 +591,8 @@
         let tries = 0;
         img.onload = () => { img.classList.add("loaded"); frame.classList.remove("loading"); };
         img.onerror = () => {
-          if (tries < 3) {
-            tries++;
-            setTimeout(() => { img.src = `${url}&r=${tries}`; }, 800 * tries);
-          } else {
-            frame.classList.remove("loading");
-            toast("Image load failed, tap to retry", "err");
-          }
+          if (tries < 3) { tries++; setTimeout(() => { img.src = `${url}&r=${tries}`; }, 800 * tries); }
+          else { frame.classList.remove("loading"); toast("Load failed", "err"); }
         };
         img.src = url;
         if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); frame.classList.remove("loading"); }
@@ -575,19 +627,25 @@
         }
       }
 
-      async function runAsyncTask(btn, idleLabel, createPath, pollPrefix, body, useBar) {
+      async function runAsyncTask(createPath, pollPrefix, body, useBar) {
+        const btn = $("sendBtn");
         setBusy(true);
+        btn.classList.add("pill");
         if (useBar) { btn.classList.add("has-progress"); btn.style.setProperty("--pct", "4%"); }
         const t0 = Date.now();
         let stage = "Queued";
-        const renderBtn = () => btn.replaceChildren(el("span", { textContent: `${stage} · ${Math.floor((Date.now() - t0) / 1000)}s` }));
-        renderBtn();
-        const tick = setInterval(renderBtn, 500);
+        const renderProg = () => {
+          const sec = Math.floor((Date.now() - t0) / 1000);
+          btn.replaceChildren(el("span", { textContent: `${sec}s` }));
+          toast(`${stage} · ${sec}s`, "warn pulse", true);
+        };
+        renderProg();
+        const tick = setInterval(renderProg, 500);
         try {
           const { task_id } = await api(createPath, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
           while (true) {
             const st = await api(`${pollPrefix}/${task_id}`);
-            if (st.stage) { stage = st.stage; renderBtn(); }
+            if (st.stage) { stage = st.stage; renderProg(); }
             if (useBar && typeof st.progress === "number") btn.style.setProperty("--pct", `${Math.max(4, Math.round(st.progress * 100))}%`);
             if (st.status === "completed") return st.result;
             if (st.status === "failed") throw new Error(st.error || "Failed");
@@ -595,9 +653,6 @@
           }
         } finally {
           clearInterval(tick);
-          btn.classList.remove("has-progress");
-          btn.style.removeProperty("--pct");
-          btn.replaceChildren(el("span", { textContent: idleLabel }));
           setBusy(false);
         }
       }
@@ -673,7 +728,7 @@
         } catch {}
       }
 
-      // Bindings + iOS swipe-down-to-dismiss for all bottom sheets
+      // Bindings + iOS swipe-down-to-dismiss for bottom sheets
       const bindSheet = (btnId, sheetId, onOpen) => {
         const backdrop = $(sheetId);
         const sheet = backdrop.querySelector(".sheet");
@@ -700,7 +755,7 @@
           if (!active) return;
           active = false;
           sheet.style.transition = "";
-          if (dy > 70) { backdrop.classList.remove("open"); }
+          if (dy > 70) backdrop.classList.remove("open");
           sheet.style.transform = "";
           dy = 0;
         };
@@ -708,35 +763,41 @@
         sheet.addEventListener("touchcancel", endDrag, { passive: true });
       };
       bindSheet("statusPill", "powerSheet");
-      bindSheet("loraBtn", "loraSheet", renderLoras);
-      bindSheet("cloneBtn", "cloneSheet");
+      bindSheet("paramsBtn", "paramsSheet", syncParamsSheet);
 
-      $("modeSelect").onchange = () => {
-        S.mode = $("modeSelect").value;
-        $("imageStudio").classList.toggle("hidden", S.mode !== "image");
-        $("ttsStudio").classList.toggle("hidden", S.mode !== "tts");
-        syncPower();
+      $("modeSelect").onchange = () => switchMode($("modeSelect").value);
+      $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
+      $("composerInput").oninput = () => { S.drafts[S.mode] = $("composerInput").value; autoGrow(); };
+      $("composerInput").onkeydown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(hover: hover)").matches) {
+          e.preventDefault();
+          $("chatDock").requestSubmit();
+        }
       };
 
-      $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
-
       document.querySelectorAll(".cue").forEach((b) => (b.onclick = () => {
-        const t = $("ttsText");
+        const t = $("composerInput");
         t.value = t.value ? `${t.value} ${b.dataset.cue}` : b.dataset.cue;
+        S.drafts.tts = t.value;
+        autoGrow();
+        $("paramsSheet").classList.remove("open");
         t.focus();
       }));
 
       $("refreshLorasBtn").onclick = loadLoras;
       $("scaleRange").oninput = () => ($("scaleVal").textContent = Number($("scaleRange").value).toFixed(2));
       $("cfgRange").oninput = () => ($("cfgVal").textContent = Number($("cfgRange").value).toFixed(1));
+      $("ttsStyle").oninput = syncParamsBadge;
       $("triggerChip").onclick = () => {
         const tw = S.loras.find((l) => l.gdrive_uri === S.lora)?.trigger_word;
         if (!tw) return;
-        const p = $("promptInput");
-        if (!p.value.includes(tw)) p.value = p.value ? `${tw}, ${p.value}` : tw;
+        const p = $("composerInput");
+        if (!p.value.includes(tw)) { p.value = p.value ? `${tw}, ${p.value}` : tw; S.drafts.image = p.value; autoGrow(); }
+        $("paramsSheet").classList.remove("open");
         p.focus();
       };
       $("lbReuse").onclick = () => reuseItem(S.gallery[lbIdx]);
+
       // Simple swipe-down-to-dismiss on full-screen lightbox
       {
         const lb = $("lightbox"), track = $("lbTrack");
@@ -791,17 +852,12 @@
         S.refName = f.name;
         S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
         const r = new FileReader();
-        r.onload = () => { S.refB64 = String(r.result || "").split(",")[1] || ""; };
+        r.onload = () => { S.refB64 = String(r.result || "").split(",")[1] || ""; syncParamsSheet(); syncParamsBadge(); };
         r.readAsDataURL(f);
-      };
-      $("doneCloneBtn").onclick = () => {
-        $("cloneBtn").classList.toggle("active", Boolean(S.refB64));
-        $("cloneBtnText").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "Clone";
-        $("cloneSheet").classList.remove("open");
       };
       $("clearCloneBtn").onclick = () => {
         S.refB64 = S.refName = ""; $("refAudioInput").value = $("refTextInput").value = "";
-        $("cloneBtn").classList.remove("active"); $("cloneBtnText").textContent = "Clone";
+        syncParamsSheet(); syncParamsBadge();
       };
 
       document.querySelectorAll(".gpu-opt").forEach((b) => (b.onclick = () => {
@@ -811,9 +867,8 @@
       }));
 
       $("startBtn").onclick = async () => {
-        const model = S.mode === "image" ? "zimage" : "tts";
         try {
-          await dispatchMac("gpu_start", { session: "gpu", gpu: S.gpuTier, model }, `Starting ${S.gpuTier}`);
+          await dispatchMac("gpu_start", { session: "gpu", gpu: S.gpuTier, model: curModelId() }, `Starting ${S.gpuTier}`);
           await poll();
           toast(`${S.gpuTier} online`, "ok");
         } catch (e) { toast(e.message, "err"); }
@@ -835,40 +890,36 @@
         } catch (e) { toast(e.message, "err"); }
       };
 
-      $("genForm").onsubmit = async (e) => {
+      $("chatDock").onsubmit = async (e) => {
         e.preventDefault();
-        if (!isGpuOnline()) return;
-        if (!isModelReady("zimage")) return activateModel("zimage");
-        const prompt = $("promptInput").value.trim();
-        if (!prompt) { $("promptInput").focus(); return; }
-        const [width, height] = S.size.split("x").map(Number);
-        try {
-          const item = await runAsyncTask($("genBtn"), "Generate", "/api/gpu/m/zimage/tasks", "/api/gpu/m/zimage/tasks", {
-            prompt, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
-            lora: S.lora || null, lora_scale: Number($("scaleRange").value),
-          }, true);
-          S.activeImg = item.id; S.gallery = [item, ...S.gallery.filter((x) => x.id !== item.id)];
-          renderStage(); toast(`${item.gpu_elapsed_s}s`, "ok");
-        } catch (err) { toast(err.message, "err"); }
-      };
-
-      $("ttsForm").onsubmit = async (e) => {
-        e.preventDefault();
-        if (!isGpuOnline()) return;
-        if (!isModelReady("tts")) return activateModel("tts");
-        const text = $("ttsText").value.trim();
-        if (!text) { $("ttsText").focus(); return; }
-        const ref_text = $("refTextInput").value.trim();
-        if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
-        try {
-          const item = await runAsyncTask($("speakBtn"), "Speak", "/api/gpu/m/tts/tasks", "/api/gpu/m/tts/tasks", {
-            text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
-            seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
-            ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
-          }, false);
-          S.activeClip = item.id; S.clips = [item, ...S.clips.filter((c) => c.id !== item.id)];
-          renderClips(); toast(`${item.duration_s}s audio`, "ok");
-        } catch (err) { toast(err.message, "err"); }
+        if (!isGpuOnline() || S.busy) return;
+        const target = curModelId();
+        if (!isModelReady(target)) return activateModel(target);
+        const text = $("composerInput").value.trim();
+        if (!text) { $("composerInput").focus(); return; }
+        if (S.mode === "image") {
+          const [width, height] = S.size.split("x").map(Number);
+          try {
+            const item = await runAsyncTask("/api/gpu/m/zimage/tasks", "/api/gpu/m/zimage/tasks", {
+              prompt: text, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
+              lora: S.lora || null, lora_scale: Number($("scaleRange").value),
+            }, true);
+            S.activeImg = item.id; S.gallery = [item, ...S.gallery.filter((x) => x.id !== item.id)];
+            renderStage(); toast(`${item.gpu_elapsed_s}s`, "ok");
+          } catch (err) { toast(err.message, "err"); }
+        } else {
+          const ref_text = $("refTextInput").value.trim();
+          if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
+          try {
+            const item = await runAsyncTask("/api/gpu/m/tts/tasks", "/api/gpu/m/tts/tasks", {
+              text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
+              seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
+              ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
+            }, false);
+            S.activeClip = item.id; S.clips = [item, ...S.clips.filter((c) => c.id !== item.id)];
+            renderClips(); toast(`${item.duration_s}s audio`, "ok");
+          } catch (err) { toast(err.message, "err"); }
+        }
       };
 
       $("lockForm").onsubmit = async (e) => {
@@ -884,6 +935,7 @@
       };
 
       document.addEventListener("visibilitychange", () => !document.hidden && poll());
+      syncSendBtn();
       (async () => {
         if (!S.token) return lock();
         try {
