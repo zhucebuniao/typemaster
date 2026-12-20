@@ -62,8 +62,12 @@ class Hub:
             return json.loads(raw.decode("utf-8")) if raw else {}
 
 
+def clean_colab_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
+
+
 def run_stream(cmd: list[str], hub: Hub, job_id: str, timeout: int = 1200) -> tuple[int, str]:
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=clean_colab_env())
     out: list[str] = []
     assert proc.stdout is not None
     for line in proc.stdout:
@@ -94,7 +98,7 @@ def execute(job_id: str, kind: str, payload: dict[str, Any], hub: Hub) -> dict[s
 
     if kind == "gpu_stop":
         sess = str(payload.get("session") or "gpu")
-        r = subprocess.run(["colab", "stop", "-s", sess], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60)
+        r = subprocess.run(["colab", "stop", "-s", sess], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60, env=clean_colab_env())
         try:
             hub.call("DELETE", "/api/tunnel?id=gpu")
         except Exception:
