@@ -126,15 +126,16 @@
       .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
       /* Full-Screen iOS Photos Lightbox */
-      .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; touch-action: pan-x; }
+      .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; touch-action: pan-x; transition: background .28s var(--spring); }
+      .lightbox.dragging { transition: none; }
       .lb-foot { transition: opacity .22s ease, transform .24s var(--spring); }
       .lightbox.chrome-hidden .lb-foot { opacity: 0; pointer-events: none; transform: translateY(10px); }
       .lb-pill { height: 32px; padding: 0 13px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
-      .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; transition: transform .24s var(--spring); }
-      .lb-track.dragging { transition: none; }
+      .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
       .lb-track::-webkit-scrollbar { display: none; }
       .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 0; }
-      .lb-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .lb-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; will-change: transform, border-radius; transition: transform .3s var(--spring), border-radius .3s var(--spring); }
+      .lb-slide img.dragging { transition: none; }
       .lb-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0,0,0,.72), transparent); }
       .lb-actions { display: flex; align-items: center; gap: 8px; }
       .lb-meta { color: rgba(255,255,255,.68); font: 11px var(--mono); text-align: center; }
@@ -405,6 +406,24 @@
       }
 
       let lbIdx = 0;
+      let lbClosing = false;
+
+      function activeLbImg() {
+        return $("lbTrack").children[lbIdx]?.querySelector("img") || null;
+      }
+
+      function morphTransform(imgEl, targetRect) {
+        const prev = imgEl.style.transform;
+        imgEl.classList.add("dragging");
+        imgEl.style.transform = "none";
+        const base = imgEl.getBoundingClientRect();
+        imgEl.style.transform = prev;
+        if (!base.width || !base.height || !targetRect.width) return null;
+        const dx = (targetRect.left + targetRect.width / 2) - (base.left + base.width / 2);
+        const dy = (targetRect.top + targetRect.height / 2) - (base.top + base.height / 2);
+        const scale = Math.min(targetRect.width / base.width, targetRect.height / base.height);
+        return { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`, radius: `${Math.round(22 / Math.max(0.25, scale))}px` };
+      }
 
       function syncLightbox(idx, scrollTrack = false) {
         if (!S.gallery.length) return;
@@ -442,14 +461,15 @@
       }
 
       function openLightbox(item) {
+        lbClosing = false;
+        const fromRect = $("stage").querySelector(".stage-frame")?.getBoundingClientRect() || null;
         const startIdx = Math.max(0, S.gallery.findIndex((x) => x.id === item.id));
-        const track = $("lbTrack");
-        const thumbs = $("lbThumbs");
+        const lb = $("lightbox"), track = $("lbTrack"), thumbs = $("lbThumbs");
         track.replaceChildren();
         thumbs.replaceChildren();
         for (let i = 0; i < S.gallery.length; i++) {
           const it = S.gallery[i];
-          const slide = el("div", { class: "lb-slide", onclick: () => $("lightbox").classList.toggle("chrome-hidden") },
+          const slide = el("div", { class: "lb-slide", onclick: () => !lbClosing && lb.classList.toggle("chrome-hidden") },
             el("img", { src: mediaUrl(it.image_path), alt: "" })
           );
           track.append(slide);
@@ -461,15 +481,60 @@
           }
         }
         thumbs.classList.toggle("hidden", S.gallery.length <= 1);
-        $("lightbox").classList.add("chrome-hidden");
-        $("lightbox").classList.remove("hidden");
+        lb.classList.add("chrome-hidden", "dragging");
+        lb.style.background = "rgba(0,0,0,0)";
+        lb.classList.remove("hidden");
         track.scrollLeft = startIdx * track.clientWidth;
         syncLightbox(startIdx, false);
+
+        const img = activeLbImg();
+        const m = img && fromRect ? morphTransform(img, fromRect) : null;
+        if (img && m) {
+          img.classList.add("dragging");
+          img.style.transform = m.transform;
+          img.style.borderRadius = m.radius;
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          lb.classList.remove("dragging");
+          lb.style.background = "#000";
+          if (img) {
+            img.classList.remove("dragging");
+            img.style.transform = "";
+            img.style.borderRadius = "";
+          }
+        }));
       }
 
       function closeLightbox() {
-        $("lightbox").classList.add("hidden");
+        if (lbClosing) return;
+        lbClosing = true;
+        const lb = $("lightbox");
+        lb.classList.add("chrome-hidden");
         renderStage();
+        const frame = $("stage").querySelector(".stage-frame");
+        const img = activeLbImg();
+        const toRect = frame?.getBoundingClientRect() || null;
+        const m = img && toRect ? morphTransform(img, toRect) : null;
+
+        const finish = () => {
+          if (frame) frame.style.opacity = "";
+          lb.classList.add("hidden");
+          lb.classList.remove("dragging");
+          lb.style.background = "";
+          if (img) { img.classList.remove("dragging"); img.style.transform = ""; img.style.borderRadius = ""; }
+          lbClosing = false;
+        };
+
+        if (!img || !m) return finish();
+        if (frame) frame.style.opacity = "0";
+        requestAnimationFrame(() => {
+          lb.classList.remove("dragging");
+          lb.style.background = "rgba(0,0,0,0)";
+          img.classList.remove("dragging");
+          img.style.transform = m.transform;
+          img.style.borderRadius = m.radius;
+          setTimeout(finish, 300);
+        });
       }
 
       function renderStage() {
@@ -664,39 +729,49 @@
         p.focus();
       };
       $("lbReuse").onclick = () => reuseItem(S.gallery[lbIdx]);
-      // iOS Photos swipe-down-to-dismiss on full-screen lightbox
+      // iOS Photos 2D swipe-down-to-dismiss with dynamic corner radius & velocity flick
       {
         const lb = $("lightbox"), track = $("lbTrack");
-        let sx = 0, sy = 0, dy = 0, mode = "";
+        let sx = 0, sy = 0, dy = 0, lastY = 0, lastT = 0, vy = 0, dragMode = "", img = null;
         track.addEventListener("touchstart", (e) => {
-          if (e.touches.length !== 1) return;
-          sx = e.touches[0].clientX; sy = e.touches[0].clientY; dy = 0; mode = "";
+          if (e.touches.length !== 1 || lbClosing) return;
+          sx = e.touches[0].clientX; sy = lastY = e.touches[0].clientY;
+          lastT = performance.now(); dy = vy = 0; dragMode = ""; img = activeLbImg();
         }, { passive: true });
         track.addEventListener("touchmove", (e) => {
-          if (e.touches.length !== 1) return;
+          if (e.touches.length !== 1 || lbClosing) return;
+          const now = performance.now();
           const dx = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
-          if (!mode && (Math.abs(dx) > 8 || Math.abs(y) > 8)) {
-            mode = y > 0 && Math.abs(y) > Math.abs(dx) * 1.15 ? "v" : "h";
+          if (!dragMode && (Math.abs(dx) > 8 || Math.abs(y) > 8)) {
+            dragMode = y > 0 && Math.abs(y) > Math.abs(dx) * 1.15 ? "v" : "h";
+            if (dragMode === "v") { lb.classList.add("chrome-hidden", "dragging"); img?.classList.add("dragging"); }
           }
-          if (mode !== "v") return;
+          if (dragMode !== "v" || !img) return;
           e.preventDefault();
+          const dt = Math.max(1, now - lastT);
+          vy = (e.touches[0].clientY - lastY) / dt;
+          lastY = e.touches[0].clientY; lastT = now;
           dy = Math.max(0, y);
-          track.classList.add("dragging");
-          track.style.transform = `translateY(${dy}px) scale(${Math.max(0.86, 1 - dy / 1200)})`;
-          lb.style.background = `rgba(0,0,0,${Math.max(0.18, 1 - dy / 340)})`;
+          const scale = Math.max(0.58, 1 - dy / 720);
+          img.style.transform = `translate3d(${dx * 0.55}px, ${dy}px, 0) scale(${scale})`;
+          img.style.borderRadius = `${Math.min(28, Math.round(dy * 0.18))}px`;
+          lb.style.background = `rgba(0,0,0,${Math.max(0.08, 1 - dy / 300)})`;
         }, { passive: false });
         const endLb = () => {
-          if (mode !== "v") return;
-          track.classList.remove("dragging");
-          if (dy > 85) {
-            track.style.transform = "";
-            lb.style.background = "";
+          if (dragMode !== "v") return;
+          dragMode = "";
+          if (dy > 85 || (dy > 28 && vy > 0.55)) {
             closeLightbox();
           } else {
-            track.style.transform = "";
-            lb.style.background = "";
+            lb.classList.remove("dragging");
+            lb.style.background = "#000";
+            if (img) {
+              img.classList.remove("dragging");
+              img.style.transform = "";
+              img.style.borderRadius = "";
+            }
           }
-          mode = ""; dy = 0;
+          dy = vy = 0;
         };
         track.addEventListener("touchend", endLb, { passive: true });
         track.addEventListener("touchcancel", endLb, { passive: true });
