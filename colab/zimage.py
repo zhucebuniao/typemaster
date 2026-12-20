@@ -15,7 +15,7 @@ from typing import Any
 
 from base import ColabService
 
-DRIVE_ROOT = os.environ.get("LORA_DIR", "/content/drive/MyDrive")
+DRIVE_ROOT = os.environ.get("LORA_DIR", "/content/drive/MyDrive/my_zimage_lora")
 LORA_CACHE = "/tmp/lora_cache"
 os.makedirs(LORA_CACHE, exist_ok=True)
 
