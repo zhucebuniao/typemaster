@@ -103,11 +103,9 @@
       .pill-ctrl { height: 36px; padding: 0 12px; border-radius: 12px; background: var(--surface); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
       .pill-ctrl.active { color: var(--blue); }
       .pill-ctrl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
-      .segmented { display: grid; grid-template-columns: repeat(4,1fr); background: var(--fill); padding: 3px; border-radius: 12px; flex: 1; min-width: 196px; }
-      .seg-btn { height: 30px; border-radius: 9px; font-size: 12px; font-weight: 500; color: var(--label-2); }
-      .seg-btn.active { background: var(--surface); color: var(--label); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-      .custom-size { background: var(--surface); border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--mono); color: var(--label-3); }
-      .custom-size input { width: 72px; height: 32px; border-radius: 9px; border: .5px solid var(--sep); background: var(--fill); color: var(--label); font: 14px var(--mono); text-align: center; outline: none; }
+      .select-wrap { position: relative; margin-left: auto; display: inline-flex; align-items: center; }
+      .pill-select { -webkit-appearance: none; appearance: none; height: 36px; padding: 0 30px 0 12px; border-radius: 12px; border: none; background: var(--surface); color: var(--label); font: 500 13px var(--mono); cursor: pointer; outline: none; }
+      .select-chevron { position: absolute; right: 10px; color: var(--label-2); pointer-events: none; }
       .slider-row { background: var(--surface); border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
       input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
       input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--fill-2); }
@@ -195,17 +193,16 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
               <span id="loraBtnText" class="pill-ctrl-name">LoRA</span>
             </button>
-            <div class="segmented">
-              <button type="button" class="seg-btn active" data-size="768x1344">9:16</button>
-              <button type="button" class="seg-btn" data-size="1024x1024">1:1</button>
-              <button type="button" class="seg-btn" data-size="1344x768">16:9</button>
-              <button type="button" class="seg-btn" data-size="custom">⋯</button>
+            <div class="select-wrap">
+              <select id="sizeSelect" class="pill-select tabular" aria-label="Image size">
+                <option value="576x1024" selected>576×1024</option>
+                <option value="768x1024">768×1024</option>
+                <option value="1024x1024">1024×1024</option>
+                <option value="1024x768">1024×768</option>
+                <option value="1024x576">1024×576</option>
+              </select>
+              <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
-          </div>
-          <div id="customSizeRow" class="custom-size hidden">
-            <input id="customW" class="tabular" type="number" min="256" max="2048" step="16" value="768" />
-            <span>×</span>
-            <input id="customH" class="tabular" type="number" min="256" max="2048" step="16" value="1344" />
           </div>
           <button id="genBtn" type="submit" class="btn-primary"><span>Generate</span></button>
         </form>
@@ -302,7 +299,7 @@
 
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
-        mode: "image", size: "768x1344", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
+        mode: "image", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
         services: {}, activeJobs: {}, macOnline: false, busy: false,
         gallery: [], activeImg: null, clips: [], activeClip: null, ttsLoaded: false,
         refB64: "", refExt: ".wav", refName: "",
@@ -436,11 +433,11 @@
         $("seedInput").value = item.seed != null ? String(item.seed) : "";
         if (item.width && item.height) {
           const key = `${item.width}x${item.height}`;
-          const presets = ["768x1344", "1024x1024", "1344x768"];
-          S.size = presets.includes(key) ? key : "custom";
-          document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === S.size));
-          $("customSizeRow").classList.toggle("hidden", S.size !== "custom");
-          if (S.size === "custom") { $("customW").value = String(item.width); $("customH").value = String(item.height); }
+          const sel = $("sizeSelect");
+          if (Array.from(sel.options).some((o) => o.value === key)) {
+            S.size = key;
+            sel.value = key;
+          }
         }
         closeLightbox();
         toast("Reused", "ok");
@@ -653,11 +650,7 @@
         syncPower();
       }));
 
-      document.querySelectorAll(".seg-btn").forEach((b) => (b.onclick = () => {
-        S.size = b.dataset.size;
-        document.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
-        $("customSizeRow").classList.toggle("hidden", S.size !== "custom");
-      }));
+      $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
 
       document.querySelectorAll(".cue").forEach((b) => (b.onclick = () => {
         const t = $("ttsText");
@@ -765,8 +758,7 @@
         e.preventDefault();
         const prompt = $("promptInput").value.trim();
         if (!prompt || !isOnline("colab")) return;
-        const snap = (v, fb) => Math.max(256, Math.min(2048, Math.round((Number(v) || fb) / 16) * 16));
-        const [width, height] = S.size === "custom" ? [snap($("customW").value, 768), snap($("customH").value, 1344)] : S.size.split("x").map(Number);
+        const [width, height] = S.size.split("x").map(Number);
         try {
           const item = await runAsyncTask($("genBtn"), "Generate", "/api/colab/tasks", "/api/colab/tasks", {
             prompt, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
