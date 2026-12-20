@@ -127,15 +127,19 @@
 
       /* Full-Screen iOS Photos Lightbox */
       .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; }
-      .lb-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(to bottom, rgba(0,0,0,.55), transparent); }
-      .lb-pill { height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; }
-      .lb-count { color: rgba(255,255,255,.82); font: 600 13px var(--mono); }
+      .lb-bar, .lb-foot { transition: opacity .22s ease, transform .24s var(--spring); }
+      .lightbox.chrome-hidden .lb-bar { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+      .lightbox.chrome-hidden .lb-foot { opacity: 0; pointer-events: none; transform: translateY(10px); }
+      .lb-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-start; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(to bottom, rgba(0,0,0,.48), transparent); }
+      .lb-close { width: 36px; height: 36px; border-radius: 999px; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 16px; font-weight: 600; display: grid; place-items: center; }
+      .lb-pill { height: 32px; padding: 0 13px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
       .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
       .lb-track::-webkit-scrollbar { display: none; }
-      .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: calc(62px + env(safe-area-inset-top)) 8px calc(108px + env(safe-area-inset-bottom)); }
-      .lb-slide img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-      .lb-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0,0,0,.68), transparent); }
-      .lb-meta { color: rgba(255,255,255,.72); font: 11px var(--mono); text-align: center; }
+      .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 0; }
+      .lb-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .lb-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(0,0,0,.72), transparent); }
+      .lb-actions { display: flex; align-items: center; gap: 8px; }
+      .lb-meta { color: rgba(255,255,255,.68); font: 11px var(--mono); text-align: center; }
       .lb-thumbs { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow-x: auto; padding: 4px 8px; border-radius: 16px; background: rgba(28,28,30,.52); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); scrollbar-width: none; }
       .lb-thumbs::-webkit-scrollbar { display: none; }
       .lb-thumb { width: 42px; height: 42px; flex-shrink: 0; border-radius: 8px; overflow: hidden; opacity: .45; border: 1.5px solid transparent; transition: opacity .18s, transform .18s var(--spring), border-color .18s; }
@@ -265,14 +269,16 @@
       </div>
     </div></div>
 
-    <div id="lightbox" class="lightbox hidden">
+    <div id="lightbox" class="lightbox hidden chrome-hidden">
       <div class="lb-bar">
-        <button id="lbClose" type="button" class="lb-pill">✕</button>
-        <span id="lbCount" class="lb-count tabular"></span>
-        <a id="lbSave" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a>
+        <button id="lbClose" type="button" class="lb-close" aria-label="Close">✕</button>
       </div>
       <div id="lbTrack" class="lb-track"></div>
       <div class="lb-foot">
+        <div class="lb-actions">
+          <button id="lbReuse" type="button" class="lb-pill">Reuse</button>
+          <a id="lbSave" class="lb-pill" target="_blank" rel="noopener noreferrer">Save</a>
+        </div>
         <div id="lbMeta" class="lb-meta"></div>
         <div id="lbThumbs" class="lb-thumbs hidden"></div>
       </div>
@@ -410,13 +416,34 @@
         lbIdx = Math.max(0, Math.min(idx, S.gallery.length - 1));
         const item = S.gallery[lbIdx];
         S.activeImg = item.id;
-        $("lbCount").textContent = S.gallery.length > 1 ? `${lbIdx + 1} / ${S.gallery.length}` : "";
         $("lbSave").href = mediaUrl(item.image_path);
-        $("lbMeta").textContent = [item.width && `${item.width}×${item.height}`, item.seed != null && `#${item.seed}`, item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`].filter(Boolean).join(" · ");
+        $("lbMeta").textContent = [S.gallery.length > 1 && `${lbIdx + 1}/${S.gallery.length}`, item.width && `${item.width}×${item.height}`, item.seed != null && `#${item.seed}`, item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`].filter(Boolean).join(" · ");
         const thumbs = $("lbThumbs").children;
         for (let i = 0; i < thumbs.length; i++) thumbs[i].classList.toggle("active", i === lbIdx);
         thumbs[lbIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
         if (scrollTrack) $("lbTrack").scrollTo({ left: lbIdx * $("lbTrack").clientWidth, behavior: "smooth" });
+      }
+
+      function reuseItem(item) {
+        if (!item) return;
+        if (item.prompt) $("promptInput").value = item.prompt;
+        S.lora = item.lora || "";
+        if (item.lora_scale != null) {
+          $("scaleRange").value = String(item.lora_scale);
+          $("scaleVal").textContent = Number(item.lora_scale).toFixed(2);
+        }
+        renderLoras();
+        $("seedInput").value = item.seed != null ? String(item.seed) : "";
+        if (item.width && item.height) {
+          const key = `${item.width}x${item.height}`;
+          const presets = ["768x1344", "1024x1024", "1344x768"];
+          S.size = presets.includes(key) ? key : "custom";
+          document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.size === S.size));
+          $("customSizeRow").classList.toggle("hidden", S.size !== "custom");
+          if (S.size === "custom") { $("customW").value = String(item.width); $("customH").value = String(item.height); }
+        }
+        closeLightbox();
+        toast("Reused", "ok");
       }
 
       function openLightbox(item) {
@@ -427,15 +454,19 @@
         thumbs.replaceChildren();
         for (let i = 0; i < S.gallery.length; i++) {
           const it = S.gallery[i];
-          track.append(el("div", { class: "lb-slide" }, el("img", { src: mediaUrl(it.image_path), alt: "" })));
+          const slide = el("div", { class: "lb-slide", onclick: () => $("lightbox").classList.toggle("chrome-hidden") },
+            el("img", { src: mediaUrl(it.image_path), alt: "" })
+          );
+          track.append(slide);
           if (S.gallery.length > 1) {
             thumbs.append(el("button", {
               type: "button", class: "lb-thumb",
-              onclick: () => syncLightbox(i, true),
+              onclick: (e) => { e.stopPropagation(); syncLightbox(i, true); },
             }, el("img", { src: mediaUrl(it.thumb_path || it.image_path), loading: "lazy", alt: "" })));
           }
         }
         thumbs.classList.toggle("hidden", S.gallery.length <= 1);
+        $("lightbox").classList.add("chrome-hidden");
         $("lightbox").classList.remove("hidden");
         track.scrollLeft = startIdx * track.clientWidth;
         syncLightbox(startIdx, false);
@@ -610,6 +641,7 @@
         p.focus();
       };
       $("lbClose").onclick = closeLightbox;
+      $("lbReuse").onclick = () => reuseItem(S.gallery[lbIdx]);
       let lbScrollTimer = null;
       $("lbTrack").addEventListener("scroll", () => {
         clearTimeout(lbScrollTimer);
