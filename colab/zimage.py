@@ -3,22 +3,19 @@
 
 from __future__ import annotations
 
-import base64
 import gc
-import json
+import hashlib
 import os
 import re
-import subprocess
-import tempfile
+import shutil
+import sys
 import threading
 import time
-import urllib.parse
-import urllib.request
 from typing import Any
 
 from base import ColabService
 
-GDRIVE_SA = os.environ.get("GDRIVE_SA_PATH", "/tmp/gdrive-sa.json")
+DRIVE_ROOT = os.environ.get("LORA_DIR", "/content/drive/MyDrive")
 LORA_CACHE = "/tmp/lora_cache"
 os.makedirs(LORA_CACHE, exist_ok=True)
 
@@ -29,85 +26,58 @@ _STAGE = "Starting"
 _LOCK = threading.Lock()
 
 
-def mint_gdrive_token() -> str:
-    sa = json.loads(open(GDRIVE_SA, encoding="utf-8").read())
-    now = int(time.time())
-    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode("ascii")
-    hdr = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode())
-    clm = b64(json.dumps({
-        "iss": sa["client_email"],
-        "scope": "https://www.googleapis.com/auth/drive.readonly",
-        "aud": sa["token_uri"],
-        "iat": now,
-        "exp": now + 3600,
-    }).encode())
-    with tempfile.NamedTemporaryFile("w", delete=False) as kf:
-        kf.write(sa["private_key"])
-        kpath = kf.name
+def _read_trigger(dir_path: str) -> str:
+    cfg = os.path.join(dir_path, "config.yaml")
+    if not os.path.isfile(cfg):
+        return ""
     try:
-        os.chmod(kpath, 0o600)
-        sig = subprocess.check_output(["openssl", "dgst", "-sha256", "-sign", kpath], input=f"{hdr}.{clm}".encode())
-    finally:
-        os.path.exists(kpath) and os.remove(kpath)
-    data = urllib.parse.urlencode({
-        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        "assertion": f"{hdr}.{clm}.{b64(sig)}",
-    }).encode()
-    with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=data, method="POST"), timeout=20) as r:
-        return str(json.loads(r.read())["access_token"])
+        txt = open(cfg, encoding="utf-8", errors="replace").read()
+        m = re.search(r"trigger_word\s*:\s*['\"]?([^'\"\r\n#]+)", txt)
+        return m.group(1).strip() if m else ""
+    except Exception:
+        return ""
 
 
 def scan_loras() -> list[dict[str, Any]]:
-    if not os.path.isfile(GDRIVE_SA):
+    if not os.path.isdir(DRIVE_ROOT):
         return []
-    tok = mint_gdrive_token()
-    q = urllib.parse.quote("trashed = false and (name contains '.safetensors' or name = 'config.yaml')")
-    url = f"https://www.googleapis.com/drive/v3/files?q={q}&fields=files(id,name,parents,size)&pageSize=100&supportsAllDrives=true&includeItemsFromAllDrives=true"
-    files = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": f"Bearer {tok}"}), timeout=20).read()).get("files", [])
-    triggers: dict[str, str] = {}
-    for f in files:
-        if f.get("name") == "config.yaml":
+    out: list[dict[str, Any]] = []
+    skip = {".git", "node_modules", ".Trash-0", "__pycache__"}
+    for root, dirs, files in os.walk(DRIVE_ROOT):
+        dirs[:] = [d for d in dirs if d not in skip and not d.startswith(".")]
+        tw: str | None = None
+        for name in files:
+            if not name.endswith(".safetensors"):
+                continue
+            full = os.path.join(root, name)
             try:
-                txt = urllib.request.urlopen(
-                    urllib.request.Request(f"https://www.googleapis.com/drive/v3/files/{f['id']}?alt=media&supportsAllDrives=true", headers={"Authorization": f"Bearer {tok}"}),
-                    timeout=15,
-                ).read().decode("utf-8", "replace")
-                m = re.search(r"trigger_word\s*:\s*['\"]?([^'\"\r\n#]+)", txt)
-                if m:
-                    for p in f.get("parents") or []:
-                        triggers[p] = m.group(1).strip()
-            except Exception:
-                pass
-    out = []
-    for f in files:
-        name = str(f.get("name", ""))
-        if not name.endswith(".safetensors"):
-            continue
-        tw = next((triggers[p] for p in (f.get("parents") or []) if p in triggers), "")
-        sz = int(f.get("size") or 0)
-        out.append({"id": f["id"], "name": name, "size_mb": round(sz / (1024 * 1024), 1) if sz else None, "trigger_word": tw, "gdrive_uri": f"gdrive://{f['id']}/{name}"})
+                sz = os.path.getsize(full)
+            except OSError:
+                sz = 0
+            if tw is None:
+                tw = _read_trigger(root)
+            fid = hashlib.md5(full.encode("utf-8")).hexdigest()[:12]
+            out.append({
+                "id": fid,
+                "name": name,
+                "size_mb": round(sz / (1024 * 1024), 1) if sz else None,
+                "trigger_word": tw,
+                "gdrive_uri": full,
+            })
     return sorted(out, key=lambda x: x["name"])
 
 
-def fetch_lora(uri: str, prog) -> str:
-    if not uri.startswith("gdrive://"):
-        return uri
-    fid, _, fname = uri[9:].partition("/")
-    cached = os.path.join(LORA_CACHE, f"{fid}_{os.path.basename(fname) or fid + '.safetensors'}")
+def fetch_lora(path: str, prog) -> str:
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"LoRA not found: {path}")
+    fid = hashlib.md5(path.encode("utf-8")).hexdigest()[:10]
+    cached = os.path.join(LORA_CACHE, f"{fid}_{os.path.basename(path)}")
     if os.path.isfile(cached):
         return cached
-    prog("Downloading LoRA", 0.05)
-    tok = mint_gdrive_token()
+    prog("Caching LoRA", 0.15)
     tmp = f"{cached}.part.{os.getpid()}"
     try:
-        req = urllib.request.Request(f"https://www.googleapis.com/drive/v3/files/{fid}?alt=media&supportsAllDrives=true", headers={"Authorization": f"Bearer {tok}"})
-        with urllib.request.urlopen(req, timeout=300) as r, open(tmp, "wb") as f:
-            total, done = int(r.headers.get("Content-Length") or 0), 0
-            while chunk := r.read(1024 * 1024):
-                f.write(chunk)
-                done += len(chunk)
-                if total > 0:
-                    prog(f"LoRA {min(100, int(done * 100 / total))}% ({done // 1048576}/{max(1, total // 1048576)} MB)", round(0.05 + 0.30 * done / total, 2))
+        shutil.copy2(path, tmp)
         os.replace(tmp, cached)
     except Exception:
         os.path.exists(tmp) and os.remove(tmp)

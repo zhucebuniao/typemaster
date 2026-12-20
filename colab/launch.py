@@ -11,7 +11,6 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GDRIVE_SA = os.path.expanduser("~/.config/colab-cli/gdrive-sa.json")
 
 CF_SETUP = """import os, shutil, urllib.request
 if not shutil.which("cloudflared") and not os.path.isfile("/usr/local/bin/cloudflared"):
@@ -64,8 +63,6 @@ def main() -> None:
     print("[stage] Uploading runtime", flush=True)
     for fname in ("base.py", "gateway.py", "zimage.py", "breeze_tts.py"):
         run_retry(["colab", "upload", "-s", args.session, os.path.join(ROOT, "colab", fname), f"/content/{fname}"])
-    if os.path.isfile(GDRIVE_SA):
-        run_retry(["colab", "upload", "-s", args.session, GDRIVE_SA, "/tmp/gdrive-sa.json"])
 
     print("[stage] Starting tunnel", flush=True)
     exec_py(args.session, f"""import os, subprocess, sys, time
