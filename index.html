@@ -66,7 +66,7 @@
       #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       /* Full-Height Hero Stage */
-      .stage-area { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 60px; }
+      .stage-area { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 96px; }
       .stage-col { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
       .stage, .audio-stage { background: var(--surface); border-radius: 22px; overflow: hidden; position: relative; }
       .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -82,15 +82,17 @@
       .audio-stage audio { width: 100%; height: 44px; }
       #clipList { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
 
-      /* Single-Line Chat Composer Dock */
-      .chat-dock { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 75; max-width: 680px; margin: 0 auto; border-radius: 26px; padding: 6px; display: flex; align-items: flex-end; gap: 6px; }
-      .dock-plus { width: 36px; height: 36px; border-radius: 999px; background: var(--fill); color: var(--label); display: grid; place-items: center; flex-shrink: 0; position: relative; }
-      .dock-plus.has-active { color: var(--blue); background: rgba(0,122,255,.14); }
-      .dock-plus.has-active::after { content: ""; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
-      .dock-input { flex: 1; min-width: 0; min-height: 36px; max-height: 45svh; border: none; background: transparent; color: var(--label); font: 16px/22px var(--font); padding: 7px 4px; resize: none; outline: none; overflow-y: auto; }
+      /* 2-Row Chat Composer Dock */
+      .chat-dock { position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 75; max-width: 680px; margin: 0 auto; border-radius: 24px; padding: 10px 10px 8px; display: flex; flex-direction: column; gap: 8px; border-color: var(--sep); }
+      .dock-input { width: 100%; min-height: 24px; max-height: 156px; border: none; background: transparent; color: var(--label); font: 16px/22px var(--font); padding: 2px 6px; resize: none; outline: none; overflow-y: auto; display: block; }
       .dock-input::placeholder { color: var(--label-3); }
-      .dock-clear { width: 24px; height: 24px; margin-bottom: 6px; border-radius: 999px; background: var(--fill-2); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
-      .dock-send { min-width: 36px; height: 36px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; white-space: nowrap; }
+      .dock-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .dock-left { display: flex; align-items: center; gap: 8px; }
+      .dock-plus { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label); display: grid; place-items: center; flex-shrink: 0; position: relative; }
+      .dock-plus.has-active { color: var(--blue); background: rgba(0,122,255,.14); }
+      .dock-plus.has-active::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+      .dock-clear { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
+      .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
       .dock-send.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.26); transition: width .28s var(--spring); }
       .dock-send > * { position: relative; z-index: 1; }
@@ -191,14 +193,18 @@
       </main>
 
       <form id="chatDock" class="chat-dock glass" novalidate>
-        <button id="paramsBtn" type="button" class="dock-plus" aria-label="Parameters">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-        </button>
         <textarea id="composerInput" class="dock-input" rows="1" placeholder="Prompt..."></textarea>
-        <button id="clearInputBtn" type="button" class="dock-clear hidden" aria-label="Clear">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <button id="sendBtn" type="submit" class="dock-send" aria-label="Send"></button>
+        <div class="dock-actions">
+          <div class="dock-left">
+            <button id="paramsBtn" type="button" class="dock-plus" aria-label="Parameters">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <button id="clearInputBtn" type="button" class="dock-clear hidden" aria-label="Clear">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <button id="sendBtn" type="submit" class="dock-send" aria-label="Send"></button>
+        </div>
       </form>
     </div>
 
@@ -353,8 +359,7 @@
       function autoGrow() {
         const ta = $("composerInput");
         ta.style.height = "auto";
-        const maxH = Math.round(window.innerHeight * 0.45);
-        ta.style.height = `${Math.min(maxH, Math.max(36, ta.scrollHeight))}px`;
+        ta.style.height = `${Math.min(156, Math.max(24, ta.scrollHeight))}px`;
         $("clearInputBtn").classList.toggle("hidden", !ta.value);
       }
 
