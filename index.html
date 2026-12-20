@@ -126,14 +126,12 @@
       .sheet-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
       /* Full-Screen iOS Photos Lightbox */
-      .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; }
-      .lb-bar, .lb-foot { transition: opacity .22s ease, transform .24s var(--spring); }
-      .lightbox.chrome-hidden .lb-bar { opacity: 0; pointer-events: none; transform: translateY(-8px); }
+      .lightbox { position: fixed; inset: 0; background: #000; z-index: 100; display: flex; flex-direction: column; touch-action: pan-x; }
+      .lb-foot { transition: opacity .22s ease, transform .24s var(--spring); }
       .lightbox.chrome-hidden .lb-foot { opacity: 0; pointer-events: none; transform: translateY(10px); }
-      .lb-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: flex-start; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(to bottom, rgba(0,0,0,.48), transparent); }
-      .lb-close { width: 36px; height: 36px; border-radius: 999px; background: rgba(255,255,255,.18); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 16px; font-weight: 600; display: grid; place-items: center; }
       .lb-pill { height: 32px; padding: 0 13px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
-      .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      .lb-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; transition: transform .24s var(--spring); }
+      .lb-track.dragging { transition: none; }
       .lb-track::-webkit-scrollbar { display: none; }
       .lb-slide { flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 0; }
       .lb-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -184,7 +182,7 @@
             <textarea id="promptInput" class="prompt-input" placeholder="Prompt..." required></textarea>
             <div class="prompt-foot">
               <button id="triggerChip" type="button" class="chip hidden"></button>
-              <label class="seed-inline"><span>#</span><input id="seedInput" class="tabular" type="number" placeholder="seed" /></label>
+              <label class="seed-inline"><input id="seedInput" class="tabular" type="number" placeholder="seed" /></label>
             </div>
           </div>
           <div class="controls-bar">
@@ -222,7 +220,7 @@
                 <button type="button" class="chip cue" data-cue="[叹气]">[叹气]</button>
                 <button type="button" class="chip cue" data-cue="(laugh)">(laugh)</button>
               </div>
-              <label class="seed-inline"><span>#</span><input id="ttsSeed" class="tabular" type="number" placeholder="seed" /></label>
+              <label class="seed-inline"><input id="ttsSeed" class="tabular" type="number" placeholder="seed" /></label>
             </div>
           </div>
           <input id="ttsStyle" class="style-input" type="text" placeholder="Voice style (optional)" />
@@ -270,9 +268,6 @@
     </div></div>
 
     <div id="lightbox" class="lightbox hidden chrome-hidden">
-      <div class="lb-bar">
-        <button id="lbClose" type="button" class="lb-close" aria-label="Close">✕</button>
-      </div>
       <div id="lbTrack" class="lb-track"></div>
       <div class="lb-foot">
         <div class="lb-actions">
@@ -601,10 +596,38 @@
         } catch {}
       }
 
-      // Bindings
+      // Bindings + iOS swipe-down-to-dismiss for all bottom sheets
       const bindSheet = (btnId, sheetId, onOpen) => {
-        $(btnId).onclick = () => { onOpen?.(); $(sheetId).classList.add("open"); };
-        $(sheetId).onclick = (e) => e.target === $(sheetId) && $(sheetId).classList.remove("open");
+        const backdrop = $(sheetId);
+        const sheet = backdrop.querySelector(".sheet");
+        const scrollEl = backdrop.querySelector(".sheet-scroll");
+        $(btnId).onclick = () => { onOpen?.(); sheet.style.transform = ""; backdrop.classList.add("open"); };
+        backdrop.onclick = (e) => e.target === backdrop && backdrop.classList.remove("open");
+
+        let sy = 0, dy = 0, active = false;
+        sheet.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          if (scrollEl && scrollEl.contains(e.target) && scrollEl.scrollTop > 0) return;
+          sy = e.touches[0].clientY; dy = 0; active = true;
+        }, { passive: true });
+        sheet.addEventListener("touchmove", (e) => {
+          if (!active) return;
+          dy = e.touches[0].clientY - sy;
+          if (dy <= 0) { dy = 0; return; }
+          e.preventDefault();
+          sheet.style.transition = "none";
+          sheet.style.transform = `translateY(${dy}px)`;
+        }, { passive: false });
+        const endDrag = () => {
+          if (!active) return;
+          active = false;
+          sheet.style.transition = "";
+          if (dy > 70) { backdrop.classList.remove("open"); }
+          sheet.style.transform = "";
+          dy = 0;
+        };
+        sheet.addEventListener("touchend", endDrag, { passive: true });
+        sheet.addEventListener("touchcancel", endDrag, { passive: true });
       };
       bindSheet("statusPill", "powerSheet");
       bindSheet("loraBtn", "loraSheet", renderLoras);
@@ -640,8 +663,44 @@
         if (!p.value.includes(tw)) p.value = p.value ? `${tw}, ${p.value}` : tw;
         p.focus();
       };
-      $("lbClose").onclick = closeLightbox;
       $("lbReuse").onclick = () => reuseItem(S.gallery[lbIdx]);
+      // iOS Photos swipe-down-to-dismiss on full-screen lightbox
+      {
+        const lb = $("lightbox"), track = $("lbTrack");
+        let sx = 0, sy = 0, dy = 0, mode = "";
+        track.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          sx = e.touches[0].clientX; sy = e.touches[0].clientY; dy = 0; mode = "";
+        }, { passive: true });
+        track.addEventListener("touchmove", (e) => {
+          if (e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+          if (!mode && (Math.abs(dx) > 8 || Math.abs(y) > 8)) {
+            mode = y > 0 && Math.abs(y) > Math.abs(dx) * 1.15 ? "v" : "h";
+          }
+          if (mode !== "v") return;
+          e.preventDefault();
+          dy = Math.max(0, y);
+          track.classList.add("dragging");
+          track.style.transform = `translateY(${dy}px) scale(${Math.max(0.86, 1 - dy / 1200)})`;
+          lb.style.background = `rgba(0,0,0,${Math.max(0.18, 1 - dy / 340)})`;
+        }, { passive: false });
+        const endLb = () => {
+          if (mode !== "v") return;
+          track.classList.remove("dragging");
+          if (dy > 85) {
+            track.style.transform = "";
+            lb.style.background = "";
+            closeLightbox();
+          } else {
+            track.style.transform = "";
+            lb.style.background = "";
+          }
+          mode = ""; dy = 0;
+        };
+        track.addEventListener("touchend", endLb, { passive: true });
+        track.addEventListener("touchcancel", endLb, { passive: true });
+      }
       let lbScrollTimer = null;
       $("lbTrack").addEventListener("scroll", () => {
         clearTimeout(lbScrollTimer);
