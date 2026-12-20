@@ -153,6 +153,9 @@ export default {
     }
 
     const svcMatch = p.match(/^\/api\/service\/([a-zA-Z0-9_-]+)(\/.*)?$/);
+    if (p.startsWith("/api/gpu/")) {
+      return proxyTunnel(DB, "gpu", p.slice(8) || "/", req, url, token);
+    }
     if (svcMatch || p.startsWith("/api/colab/")) {
       return proxyTunnel(DB, svcMatch ? svcMatch[1] : "colab", svcMatch ? svcMatch[2] || "/" : p.slice(10) || "/", req, url, token);
     }

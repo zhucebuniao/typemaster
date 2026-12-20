@@ -41,7 +41,7 @@
       .sub { font: 12px var(--mono); color: var(--label-2); }
 
       /* Toast */
-      .toast-wrap { position: fixed; top: calc(13px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: center; transform: translateY(-10px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
+      .toast-wrap { position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: center; transform: translateY(-10px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
       .toast-wrap.show { opacity: 1; transform: translateY(0); }
       .toast-pill { height: 34px; border-radius: 999px; padding: 0 13px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; white-space: nowrap; overflow: hidden; }
       #toastText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -106,6 +106,9 @@
       .select-wrap { position: relative; margin-left: auto; display: inline-flex; align-items: center; }
       .pill-select { -webkit-appearance: none; appearance: none; height: 36px; padding: 0 30px 0 12px; border-radius: 12px; border: none; background: var(--surface); color: var(--label); font: 500 13px var(--mono); cursor: pointer; outline: none; }
       .select-chevron { position: absolute; right: 10px; color: var(--label-2); pointer-events: none; }
+      .gpu-picker { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--fill); padding: 3px; border-radius: 12px; }
+      .gpu-opt { height: 32px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--label-2); }
+      .gpu-opt.active { background: var(--surface); color: var(--label); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
       .slider-row { background: var(--surface); border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
       input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
       input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--fill-2); }
@@ -180,7 +183,7 @@
         <section class="stage-col">
           <div id="stage" class="stage"><div class="stage-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div></div>
         </section>
-        <form id="genForm" class="composer">
+        <form id="genForm" class="composer" novalidate>
           <div class="prompt-card">
             <textarea id="promptInput" class="prompt-input" placeholder="Prompt..." required></textarea>
             <div class="prompt-foot">
@@ -213,7 +216,7 @@
           <div id="audioStage" class="audio-stage"><div class="stage-empty" style="padding:18px 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div></div>
           <div id="clipList" class="list hidden"></div>
         </section>
-        <form id="ttsForm" class="composer">
+        <form id="ttsForm" class="composer" novalidate>
           <div class="prompt-card">
             <textarea id="ttsText" class="prompt-input" placeholder="Text..." required></textarea>
             <div class="prompt-foot">
@@ -261,10 +264,16 @@
 
     <div id="powerSheet" class="backdrop"><div class="sheet">
       <div class="grabber"></div>
-      <div class="sheet-head"><span id="powerTitle" class="sheet-title">L4</span><span id="powerSub" class="sub">Offline</span></div>
+      <div class="sheet-head"><span id="powerTitle" class="sheet-title">GPU</span><span id="powerSub" class="sub">Offline</span></div>
+      <div id="gpuPicker" class="gpu-picker">
+        <button type="button" class="gpu-opt" data-gpu="T4">T4</button>
+        <button type="button" class="gpu-opt active" data-gpu="L4">L4</button>
+        <button type="button" class="gpu-opt" data-gpu="A100">A100</button>
+      </div>
       <div class="list">
-        <button id="startBtn" type="button" class="row" style="color:var(--blue);font-weight:600"></button>
-        <button id="stopBtn" type="button" class="row" style="color:var(--red);font-weight:600"></button>
+        <button id="startBtn" type="button" class="row" style="color:var(--blue);font-weight:600">Start L4</button>
+        <button id="unloadBtn" type="button" class="row hidden" style="color:var(--orange);font-weight:600">Unload Model</button>
+        <button id="stopBtn" type="button" class="row" style="color:var(--red);font-weight:600">Stop GPU</button>
         <button id="lockBtn" type="button" class="row" style="color:var(--label-2)">Lock</button>
       </div>
     </div></div>
@@ -299,16 +308,21 @@
 
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
-        mode: "image", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
-        services: {}, activeJobs: {}, macOnline: false, busy: false,
-        gallery: [], activeImg: null, clips: [], activeClip: null, ttsLoaded: false,
+        mode: "image", gpuTier: "L4", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
+        gpu: null, activeJob: null, macOnline: false, busy: false,
+        gallery: [], activeImg: null, clips: [], activeClip: null, historyLoaded: false,
         refB64: "", refExt: ".wav", refName: "",
       };
       let toastTimer = null;
 
+      const MODEL_NAME = { zimage: "Z-Image", tts: "Breeze-TTS-2" };
       const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
-      const isOnline = (id) => Boolean(S.services[id]?.online);
-      const isReady = (id) => Boolean(S.services[id]?.online && S.services[id]?.meta?.model_loaded);
+      const isGpuOnline = () => Boolean(S.gpu?.online);
+      const gpuMeta = () => S.gpu?.meta || {};
+      const activeModel = () => gpuMeta().active_model || null;
+      const gpuState = () => gpuMeta().state || "idle";
+      const isModelReady = (m) => isGpuOnline() && activeModel() === m && gpuState() === "ready";
+      const shortGpu = (name) => (String(name || S.gpuTier).match(/\b(T4|L4|A100|H100|V100)\b/i)?.[1] || S.gpuTier).toUpperCase();
 
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
@@ -334,23 +348,39 @@
 
       function setBusy(v) {
         S.busy = v;
-        const imgReady = isReady("colab");
-        const ttsReady = isReady("tts");
-        $("genBtn").disabled = v || !imgReady;
-        $("speakBtn").disabled = v || !ttsReady;
-        if (!v) {
-          const imgStage = isOnline("colab") && !imgReady ? (S.services.colab?.meta?.stage || "Loading model") : "Generate";
-          const ttsStage = isOnline("tts") && !ttsReady ? (S.services.tts?.meta?.stage || "Loading model") : "Speak";
-          $("genBtn").replaceChildren(el("span", { textContent: imgStage }));
-          $("speakBtn").replaceChildren(el("span", { textContent: ttsStage }));
-        }
-        $("refreshLorasBtn").disabled = v || !isOnline("colab");
-        $("startBtn").disabled = v || !S.macOnline;
-        $("stopBtn").disabled = v || !S.macOnline;
+        const online = isGpuOnline();
+        const st = gpuState();
+        const cur = activeModel();
+        const switching = online && (st === "preparing" || st === "loading");
+        const setPrimary = (btn, modelId, readyLabel) => {
+          if (v) { btn.disabled = true; return; }
+          if (!online) {
+            btn.disabled = true;
+            const jobStage = (S.activeJob?.status === "running" || S.activeJob?.status === "queued") ? (S.activeJob.result?.stage || "Starting GPU") : readyLabel;
+            btn.replaceChildren(el("span", { textContent: jobStage }));
+            return;
+          }
+          if (cur === modelId && st === "ready") {
+            btn.disabled = false;
+            btn.replaceChildren(el("span", { textContent: readyLabel }));
+          } else if (switching) {
+            btn.disabled = true;
+            btn.replaceChildren(el("span", { textContent: gpuMeta().stage || `Loading ${MODEL_NAME[modelId]}` }));
+          } else {
+            btn.disabled = false;
+            btn.replaceChildren(el("span", { textContent: `Load ${MODEL_NAME[modelId]}` }));
+          }
+        };
+        setPrimary($("genBtn"), "zimage", "Generate");
+        setPrimary($("speakBtn"), "tts", "Speak");
+        $("refreshLorasBtn").disabled = v || !isModelReady("zimage");
+        $("startBtn").disabled = v || !S.macOnline || online;
+        $("stopBtn").disabled = v || !S.macOnline || !online;
+        $("unloadBtn").disabled = v || !online || !cur || switching;
       }
 
       function lock(shake = false) {
-        S.token = ""; S.lorasLoaded = S.lorasLoading = S.ttsLoaded = false;
+        S.token = ""; S.lorasLoaded = S.lorasLoading = S.historyLoaded = false;
         localStorage.removeItem(TOKEN_KEY);
         document.querySelectorAll(".backdrop").forEach((b) => b.classList.remove("open"));
         $("appShell").classList.add("hidden");
@@ -361,24 +391,41 @@
       }
 
       function syncPower() {
-        const isImg = S.mode === "image";
-        const svc = S.services[isImg ? "colab" : "tts"];
-        const job = S.activeJobs[isImg ? "zimage_init" : "tts_init"];
-        $("statusText").textContent = isImg ? "L4" : "TTS";
-        $("startBtn").textContent = isImg ? "Start L4" : "Start TTS (L4)";
-        $("stopBtn").textContent = isImg ? "Stop L4" : "Stop TTS";
-        if (svc?.online) {
-          const ok = svc.meta?.model_loaded;
-          $("statusDot").className = ok ? "dot ok" : "dot warn pulse";
-          $("powerTitle").textContent = svc.meta?.gpu || (isImg ? "NVIDIA L4" : "Breeze-TTS-2");
-          $("powerSub").textContent = ok ? "Ready" : (svc.meta?.stage || "Loading");
+        const online = isGpuOnline();
+        const m = gpuMeta();
+        const job = S.activeJob;
+        $("gpuPicker").classList.toggle("hidden", online);
+        $("unloadBtn").classList.toggle("hidden", !online || !m.active_model);
+        $("startBtn").classList.toggle("hidden", online);
+        $("stopBtn").classList.toggle("hidden", !online);
+        $("startBtn").textContent = `Start ${S.gpuTier}`;
+        if (online) {
+          const st = m.state || "idle";
+          const curName = m.active_model ? (MODEL_NAME[m.active_model] || m.active_model) : "";
+          $("statusText").textContent = shortGpu(m.gpu);
+          $("powerTitle").textContent = m.gpu || S.gpuTier;
+          if (st === "ready") {
+            $("statusDot").className = "dot ok";
+            $("powerSub").textContent = curName ? `${curName} · Ready` : "Ready";
+          } else if (st === "preparing" || st === "loading") {
+            $("statusDot").className = "dot warn pulse";
+            $("powerSub").textContent = m.stage || "Loading…";
+          } else if (st === "error") {
+            $("statusDot").className = "dot err";
+            $("powerSub").textContent = (m.error || "Error").slice(0, 42);
+          } else {
+            $("statusDot").className = "dot ok";
+            $("powerSub").textContent = "Idle";
+          }
         } else if (job?.status === "running" || job?.status === "queued") {
+          $("statusText").textContent = S.gpuTier;
           $("statusDot").className = "dot warn pulse";
-          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
+          $("powerTitle").textContent = S.gpuTier;
           $("powerSub").textContent = job.result?.stage || "Starting…";
         } else {
+          $("statusText").textContent = S.gpuTier;
           $("statusDot").className = "dot err";
-          $("powerTitle").textContent = isImg ? "L4" : "Breeze-TTS-2";
+          $("powerTitle").textContent = S.gpuTier;
           const errLine = job?.status === "failed" ? String(job.error || "").split("\n").filter(Boolean).at(-1)?.slice(0, 40) : "";
           $("powerSub").textContent = errLine || (S.macOnline ? "Offline" : "Mac offline");
         }
@@ -569,11 +616,35 @@
         } finally { setBusy(false); }
       }
 
+      async function activateModel(modelId) {
+        if (!isGpuOnline()) return;
+        setBusy(true);
+        const t0 = Date.now();
+        try {
+          toast(`Loading ${MODEL_NAME[modelId]}…`, "warn pulse", true);
+          await api("/api/gpu/models/activate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: modelId }) });
+          while (true) {
+            const st = await api("/api/gpu/status");
+            S.gpu = { online: true, meta: st };
+            syncPower();
+            toast(`${st.stage || `Loading ${MODEL_NAME[modelId]}`} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
+            if (st.active_model === modelId && st.state === "ready") {
+              toast(`${MODEL_NAME[modelId]} ready`, "ok");
+              if (modelId === "zimage" && !S.lorasLoaded) loadLoras();
+              return;
+            }
+            if (st.state === "error") throw new Error(st.error || "Failed to load model");
+            await new Promise((r) => setTimeout(r, 1200));
+          }
+        } catch (e) { toast(e.message, "err"); }
+        finally { setBusy(false); syncPower(); }
+      }
+
       async function loadLoras() {
-        if (!isOnline("colab") || S.lorasLoading) return;
+        if (!isModelReady("zimage") || S.lorasLoading) return;
         S.lorasLoading = true; setBusy(true);
         try {
-          S.loras = (await api("/api/colab/loras")).loras || [];
+          S.loras = (await api("/api/gpu/m/zimage/loras")).loras || [];
           S.lorasLoaded = true;
           renderLoras();
         } catch (e) { toast(e.message, "err"); }
@@ -584,23 +655,18 @@
         if (!S.token || document.hidden) return;
         try {
           const [t, { nodes }, { jobs }] = await Promise.all([api("/api/tunnel"), api("/api/nodes"), api("/api/jobs")]);
-          S.services = t.services || {};
+          S.gpu = t.services?.gpu || null;
           S.macOnline = Boolean(nodes.find((n) => n.capabilities?.includes("zimage") && n.online));
-          S.activeJobs = {};
-          for (const type of ["zimage_init", "tts_init"]) {
-            const latest = jobs.find((j) => j.type === type && Date.now() - j.created_at < 600_000);
-            if (latest) S.activeJobs[type] = latest;
-          }
+          S.activeJob = jobs.find((j) => (j.type === "gpu_start" || j.type === "gpu_stop") && Date.now() - j.created_at < 600_000) || null;
           syncPower();
           if (!S.busy) setBusy(false);
-          if (isOnline("colab") && !S.lorasLoaded && !S.lorasLoading && !S.busy) {
-            loadLoras();
-            api("/api/colab/history").then((d) => { S.gallery = d.items || []; renderStage(); }).catch(() => {});
+          if (isGpuOnline() && !S.historyLoaded) {
+            S.historyLoaded = true;
+            api("/api/gpu/m/zimage/history").then((d) => { S.gallery = d.items || []; renderStage(); }).catch(() => {});
+            api("/api/gpu/m/tts/history").then((d) => { S.clips = d.items || []; renderClips(); }).catch(() => {});
           }
-          if (isOnline("tts") && !S.ttsLoaded) {
-            S.ttsLoaded = true;
-            api("/api/service/tts/history").then((d) => { S.clips = d.items || []; renderClips(); }).catch(() => { S.ttsLoaded = false; });
-          }
+          if (!isGpuOnline()) S.historyLoaded = S.lorasLoaded = false;
+          if (isModelReady("zimage") && !S.lorasLoaded && !S.lorasLoading && !S.busy) loadLoras();
         } catch {}
       }
 
@@ -736,31 +802,46 @@
         $("cloneBtn").classList.remove("active"); $("cloneBtnText").textContent = "Clone";
       };
 
+      document.querySelectorAll(".gpu-opt").forEach((b) => (b.onclick = () => {
+        S.gpuTier = b.dataset.gpu;
+        document.querySelectorAll(".gpu-opt").forEach((x) => x.classList.toggle("active", x === b));
+        syncPower();
+      }));
+
       $("startBtn").onclick = async () => {
-        const isImg = S.mode === "image";
+        const model = S.mode === "image" ? "zimage" : "tts";
         try {
-          await dispatchMac(isImg ? "zimage_init" : "tts_init", { session: isImg ? "zimage" : "breeze-tts", gpu: "L4" }, isImg ? "Starting L4" : "Starting TTS");
+          await dispatchMac("gpu_start", { session: "gpu", gpu: S.gpuTier, model }, `Starting ${S.gpuTier}`);
           await poll();
-          toast(isImg ? "L4 Ready" : "TTS Ready", "ok");
+          toast(`${S.gpuTier} online`, "ok");
+        } catch (e) { toast(e.message, "err"); }
+      };
+      $("unloadBtn").onclick = async () => {
+        $("powerSheet").classList.remove("open");
+        try {
+          await api("/api/gpu/models/unload", { method: "POST" });
+          await poll();
+          toast("Model unloaded", "ok");
         } catch (e) { toast(e.message, "err"); }
       };
       $("stopBtn").onclick = async () => {
-        const isImg = S.mode === "image";
         try {
-          await dispatchMac(isImg ? "zimage_stop" : "tts_stop", { session: isImg ? "zimage" : "breeze-tts" }, isImg ? "Stopping L4" : "Stopping TTS");
-          if (isImg) S.lorasLoaded = false; else S.ttsLoaded = false;
+          await dispatchMac("gpu_stop", { session: "gpu" }, "Stopping GPU");
+          S.lorasLoaded = S.historyLoaded = false;
           await poll();
-          toast(isImg ? "L4 Stopped" : "TTS Stopped", "ok");
+          toast("GPU stopped", "ok");
         } catch (e) { toast(e.message, "err"); }
       };
 
       $("genForm").onsubmit = async (e) => {
         e.preventDefault();
+        if (!isGpuOnline()) return;
+        if (!isModelReady("zimage")) return activateModel("zimage");
         const prompt = $("promptInput").value.trim();
-        if (!prompt || !isOnline("colab")) return;
+        if (!prompt) { $("promptInput").focus(); return; }
         const [width, height] = S.size.split("x").map(Number);
         try {
-          const item = await runAsyncTask($("genBtn"), "Generate", "/api/colab/tasks", "/api/colab/tasks", {
+          const item = await runAsyncTask($("genBtn"), "Generate", "/api/gpu/m/zimage/tasks", "/api/gpu/m/zimage/tasks", {
             prompt, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
             lora: S.lora || null, lora_scale: Number($("scaleRange").value),
           }, true);
@@ -771,12 +852,14 @@
 
       $("ttsForm").onsubmit = async (e) => {
         e.preventDefault();
+        if (!isGpuOnline()) return;
+        if (!isModelReady("tts")) return activateModel("tts");
         const text = $("ttsText").value.trim();
-        if (!text || !isOnline("tts")) return;
+        if (!text) { $("ttsText").focus(); return; }
         const ref_text = $("refTextInput").value.trim();
         if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
         try {
-          const item = await runAsyncTask($("speakBtn"), "Speak", "/api/service/tts/tasks", "/api/service/tts/tasks", {
+          const item = await runAsyncTask($("speakBtn"), "Speak", "/api/gpu/m/tts/tasks", "/api/gpu/m/tts/tasks", {
             text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
             seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
             ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,

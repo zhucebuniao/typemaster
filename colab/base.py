@@ -260,7 +260,8 @@ class ColabService:
         srv = ReusableHTTPServer(("127.0.0.1", self.port), self._make_handler())
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         print(f"[{self.service_id}] listening on 127.0.0.1:{self.port}", flush=True)
-        self._start_tunnel()
+        if os.environ.get("NO_TUNNEL") != "1":
+            self._start_tunnel()
         if self.preload:
             try:
                 self.preload()

@@ -51,22 +51,23 @@ def run_stream(cmd: list[str], hub: Hub, job_id: str, timeout: int = 1200) -> tu
 
 
 def execute(job_id: str, kind: str, payload: dict[str, Any], hub: Hub) -> dict[str, Any]:
-    if kind in ("zimage_init", "tts_init"):
-        svc = "zimage" if kind == "zimage_init" else "tts"
+    if kind == "gpu_start":
         gpu = str(payload.get("gpu") or "L4")
-        sess = str(payload.get("session") or ("zimage" if svc == "zimage" else "breeze-tts"))
-        cmd = ["python3", LAUNCH_PY, svc, "-s", sess, "--gpu", gpu, "--hub", hub.base, "--token", hub.token]
+        sess = str(payload.get("session") or "gpu")
+        model = str(payload.get("model") or "")
+        cmd = ["python3", LAUNCH_PY, "-s", sess, "--gpu", gpu, "--hub", hub.base, "--token", hub.token]
+        if model:
+            cmd += ["--model", model]
         code, log = run_stream(cmd, hub, job_id)
         if code != 0:
             raise RuntimeError(log[-1200:])
-        return {"service": svc, "session": sess, "gpu": gpu, "ready": True}
+        return {"session": sess, "gpu": gpu, "model": model or None, "ready": True}
 
-    if kind in ("zimage_stop", "tts_stop"):
-        tid = "colab" if kind == "zimage_stop" else "tts"
-        sess = str(payload.get("session") or ("zimage" if tid == "colab" else "breeze-tts"))
+    if kind == "gpu_stop":
+        sess = str(payload.get("session") or "gpu")
         subprocess.run(["colab", "stop", "-s", sess], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
         try:
-            hub.call("DELETE", f"/api/tunnel?id={tid}")
+            hub.call("DELETE", "/api/tunnel?id=gpu")
         except Exception:
             pass
         return {"session": sess, "stopped": True}

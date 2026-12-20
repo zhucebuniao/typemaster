@@ -104,7 +104,7 @@ def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
             ref_path.unlink(missing_ok=True)
 
     return {
-        "id": tid, "filename": fname, "audio_path": f"/api/service/tts/files/{fname}",
+        "id": tid, "filename": fname, "audio_path": f"/api/gpu/m/tts/files/{fname}",
         "text": text, "instruction": inst, "cloned": bool(ref_b64), "cfg_scale": eff_cfg,
         "seed": seed, "duration_s": dur, "gpu_elapsed_s": elapsed, "created_at": int(time.time() * 1000),
     }

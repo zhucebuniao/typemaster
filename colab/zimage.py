@@ -220,8 +220,8 @@ def run_zimage(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
         elapsed = round(time.perf_counter() - t0, 2)
 
     return {
-        "id": tid, "filename": fname, "image_path": f"/api/colab/images/{fname}",
-        "thumb_path": f"/api/colab/images/{tname}",
+        "id": tid, "filename": fname, "image_path": f"/api/gpu/m/zimage/images/{fname}",
+        "thumb_path": f"/api/gpu/m/zimage/images/{tname}",
         "prompt": prompt, "width": w, "height": h, "steps": steps, "seed": seed,
         "lora": lora_uri or None, "lora_scale": lora_scale if lora_uri else None,
         "gpu_elapsed_s": elapsed, "created_at": int(time.time() * 1000),
