@@ -40,11 +40,7 @@
       button:disabled { opacity: .36; cursor: not-allowed; }
       .sub { font: 12px var(--mono); color: var(--label-2); }
 
-      /* Toast */
-      .toast-wrap { position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: center; transform: translateY(-10px); z-index: 95; opacity: 0; pointer-events: none; transition: opacity .22s var(--spring), transform .3s var(--spring); }
-      .toast-wrap.show { opacity: 1; transform: translateY(0); }
-      .toast-pill { height: 34px; border-radius: 999px; padding: 0 13px; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; max-width: 100%; white-space: nowrap; overflow: hidden; }
-      #toastText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      /* Status Dot */
       .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--label-3); flex-shrink: 0; }
       .dot.ok { background: var(--green); } .dot.warn { background: var(--orange); } .dot.err { background: var(--red); }
       @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .42; transform: scale(.8); } }
@@ -66,11 +62,11 @@
 
       /* Studio Shell */
       .app { height: 100svh; max-width: 980px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-      .topbar { display: flex; align-items: center; justify-content: space-between; height: 40px; flex-shrink: 0; }
-      .mode-switch { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--fill); padding: 3px; border-radius: 999px; }
-      .mode-btn { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--label-2); }
-      .mode-btn.active { background: var(--surface); color: var(--label); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-      .status-pill { height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 40px; flex-shrink: 0; }
+      .mode-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+      .mode-select { -webkit-appearance: none; appearance: none; height: 34px; padding: 0 28px 0 13px; border-radius: 999px; color: var(--label); font: 600 13px var(--font); cursor: pointer; outline: none; }
+      .status-pill { height: 34px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; min-width: 0; max-width: calc(100% - 104px); }
+      #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .studio { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 
       /* Stage & Media */
@@ -160,8 +156,6 @@
     </style>
   </head>
   <body>
-    <div id="toastWrap" class="toast-wrap"><div class="toast-pill glass"><span id="toastDot" class="dot"></span><span id="toastText"></span></div></div>
-
     <div id="lockScreen" class="lock-screen">
       <form id="lockForm" class="lock-card glass">
         <div class="glyph"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg></div>
@@ -172,9 +166,12 @@
 
     <div id="appShell" class="app hidden">
       <header class="topbar">
-        <div class="mode-switch" role="tablist">
-          <button type="button" class="mode-btn active" data-mode="image">Image</button>
-          <button type="button" class="mode-btn" data-mode="tts">TTS</button>
+        <div class="mode-wrap">
+          <select id="modeSelect" class="mode-select glass" aria-label="Mode">
+            <option value="image" selected>Image</option>
+            <option value="tts">TTS</option>
+          </select>
+          <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
         </div>
         <button id="statusPill" type="button" class="status-pill glass"><span id="statusDot" class="dot"></span><span id="statusText">L4</span></button>
       </header>
@@ -314,6 +311,7 @@
         refB64: "", refExt: ".wav", refName: "",
       };
       let toastTimer = null;
+      let statusNotice = null;
 
       const MODEL_NAME = { zimage: "Z-Image", tts: "Breeze-TTS-2" };
       const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
@@ -327,10 +325,11 @@
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
         const lines = String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean);
-        $("toastText").textContent = (lines.at(-1) || String(msg || "")).slice(0, 110);
-        $("toastDot").className = `dot ${state}`.trim();
-        $("toastWrap").classList.add("show");
-        if (!sticky) toastTimer = setTimeout(() => $("toastWrap").classList.remove("show"), 2600);
+        const text = (lines.at(-1) || String(msg || "")).slice(0, 80);
+        statusNotice = { text, state };
+        $("statusText").textContent = text;
+        $("statusDot").className = `dot ${state}`.trim();
+        if (!sticky) toastTimer = setTimeout(() => { statusNotice = null; syncPower(); }, 2600);
       }
 
       async function api(path, opts = {}) {
@@ -399,35 +398,39 @@
         $("startBtn").classList.toggle("hidden", online);
         $("stopBtn").classList.toggle("hidden", !online);
         $("startBtn").textContent = `Start ${S.gpuTier}`;
+        let pillText = S.gpuTier, pillDot = "dot err";
         if (online) {
           const st = m.state || "idle";
           const curName = m.active_model ? (MODEL_NAME[m.active_model] || m.active_model) : "";
-          $("statusText").textContent = shortGpu(m.gpu);
+          pillText = shortGpu(m.gpu);
           $("powerTitle").textContent = m.gpu || S.gpuTier;
           if (st === "ready") {
-            $("statusDot").className = "dot ok";
+            pillDot = "dot ok";
             $("powerSub").textContent = curName ? `${curName} · Ready` : "Ready";
           } else if (st === "preparing" || st === "loading") {
-            $("statusDot").className = "dot warn pulse";
+            pillDot = "dot warn pulse";
+            pillText = m.stage || pillText;
             $("powerSub").textContent = m.stage || "Loading…";
           } else if (st === "error") {
-            $("statusDot").className = "dot err";
+            pillDot = "dot err";
             $("powerSub").textContent = (m.error || "Error").slice(0, 42);
           } else {
-            $("statusDot").className = "dot ok";
+            pillDot = "dot ok";
             $("powerSub").textContent = "Idle";
           }
         } else if (job?.status === "running" || job?.status === "queued") {
-          $("statusText").textContent = S.gpuTier;
-          $("statusDot").className = "dot warn pulse";
+          pillText = job.result?.stage || S.gpuTier;
+          pillDot = "dot warn pulse";
           $("powerTitle").textContent = S.gpuTier;
           $("powerSub").textContent = job.result?.stage || "Starting…";
         } else {
-          $("statusText").textContent = S.gpuTier;
-          $("statusDot").className = "dot err";
           $("powerTitle").textContent = S.gpuTier;
           const errLine = job?.status === "failed" ? String(job.error || "").split("\n").filter(Boolean).at(-1)?.slice(0, 40) : "";
           $("powerSub").textContent = errLine || (S.macOnline ? "Offline" : "Mac offline");
+        }
+        if (!statusNotice) {
+          $("statusText").textContent = pillText;
+          $("statusDot").className = pillDot;
         }
       }
 
@@ -708,13 +711,12 @@
       bindSheet("loraBtn", "loraSheet", renderLoras);
       bindSheet("cloneBtn", "cloneSheet");
 
-      document.querySelectorAll(".mode-btn").forEach((b) => (b.onclick = () => {
-        S.mode = b.dataset.mode;
-        document.querySelectorAll(".mode-btn").forEach((x) => x.classList.toggle("active", x === b));
+      $("modeSelect").onchange = () => {
+        S.mode = $("modeSelect").value;
         $("imageStudio").classList.toggle("hidden", S.mode !== "image");
         $("ttsStudio").classList.toggle("hidden", S.mode !== "tts");
         syncPower();
-      }));
+      };
 
       $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
 
