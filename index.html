@@ -92,10 +92,8 @@
       .dock-plus.has-active { color: var(--blue); background: rgba(0,122,255,.14); }
       .dock-plus.has-active::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
       .dock-clear { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
-      .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; white-space: nowrap; }
+      .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
-      .dock-send.has-progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--pct, 0%); background: rgba(255,255,255,.26); transition: width .28s var(--spring); }
-      .dock-send > * { position: relative; z-index: 1; }
       .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; position: relative; }
       .file-row input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
       .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
@@ -358,8 +356,14 @@
 
       function autoGrow() {
         const ta = $("composerInput");
-        ta.style.height = "auto";
-        ta.style.height = `${Math.min(156, Math.max(24, ta.scrollHeight))}px`;
+        const focused = document.activeElement === ta;
+        if (focused) {
+          ta.style.height = "auto";
+          ta.style.height = `${Math.min(156, Math.max(24, ta.scrollHeight))}px`;
+        } else {
+          ta.style.height = "24px";
+          ta.scrollTop = 0;
+        }
         $("clearInputBtn").classList.toggle("hidden", !ta.value);
       }
 
@@ -399,8 +403,6 @@
         const target = curModelId();
         const switching = online && (st === "preparing" || st === "loading");
         if (S.busy) { btn.disabled = true; return; }
-        btn.classList.remove("has-progress");
-        btn.style.removeProperty("--pct");
         if (!online) {
           btn.disabled = true;
           btn.classList.remove("pill");
@@ -646,18 +648,11 @@
         }
       }
 
-      async function runAsyncTask(createPath, pollPrefix, body, useBar) {
-        const btn = $("sendBtn");
+      async function runAsyncTask(createPath, pollPrefix, body) {
         setBusy(true);
-        btn.classList.add("pill");
-        if (useBar) { btn.classList.add("has-progress"); btn.style.setProperty("--pct", "4%"); }
         const t0 = Date.now();
         let stage = "Queued";
-        const renderProg = () => {
-          const sec = Math.floor((Date.now() - t0) / 1000);
-          btn.replaceChildren(el("span", { textContent: `${sec}s` }));
-          toast(`${stage} · ${sec}s`, "warn pulse", true);
-        };
+        const renderProg = () => toast(`${stage} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
         renderProg();
         const tick = setInterval(renderProg, 500);
         try {
@@ -665,7 +660,6 @@
           while (true) {
             const st = await api(`${pollPrefix}/${task_id}`);
             if (st.stage) { stage = st.stage; renderProg(); }
-            if (useBar && typeof st.progress === "number") btn.style.setProperty("--pct", `${Math.max(4, Math.round(st.progress * 100))}%`);
             if (st.status === "completed") return st.result;
             if (st.status === "failed") throw new Error(st.error || "Failed");
             await new Promise((r) => setTimeout(r, 600));
@@ -787,6 +781,8 @@
       $("modeSelect").onchange = () => switchMode($("modeSelect").value);
       $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
       $("composerInput").oninput = () => { S.drafts[S.mode] = $("composerInput").value; autoGrow(); };
+      $("composerInput").onfocus = autoGrow;
+      $("composerInput").onblur = autoGrow;
       $("clearInputBtn").onclick = () => {
         $("composerInput").value = "";
         S.drafts[S.mode] = "";
@@ -924,13 +920,14 @@
         if (!isModelReady(target)) return activateModel(target);
         const text = $("composerInput").value.trim();
         if (!text) { $("composerInput").focus(); return; }
+        $("composerInput").blur();
         if (S.mode === "image") {
           const [width, height] = S.size.split("x").map(Number);
           try {
             const item = await runAsyncTask("/api/gpu/m/zimage/tasks", "/api/gpu/m/zimage/tasks", {
               prompt: text, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
               lora: S.lora || null, lora_scale: Number($("scaleRange").value),
-            }, true);
+            });
             S.activeImg = item.id; S.gallery = [item, ...S.gallery.filter((x) => x.id !== item.id)];
             renderStage(); toast(`${item.gpu_elapsed_s}s`, "ok");
           } catch (err) { toast(err.message, "err"); }
@@ -942,7 +939,7 @@
               text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
               seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
               ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
-            }, false);
+            });
             S.activeClip = item.id; S.clips = [item, ...S.clips.filter((c) => c.id !== item.id)];
             renderClips(); toast(`${item.duration_s}s audio`, "ok");
           } catch (err) { toast(err.message, "err"); }
