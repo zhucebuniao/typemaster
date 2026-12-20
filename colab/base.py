@@ -112,7 +112,8 @@ class ColabService:
 
             def _serve_file(self, full: Path) -> None:
                 size = full.stat().st_size
-                ctype = mimetypes.guess_type(full.name)[0] or "application/octet-stream"
+                ext = full.suffix.lower()
+                ctype = {".webp": "image/webp", ".png": "image/png", ".wav": "audio/wav"}.get(ext) or mimetypes.guess_type(full.name)[0] or "application/octet-stream"
                 start, end, status = 0, size - 1, 200
                 rng = self.headers.get("Range")
                 if rng and rng.startswith("bytes="):

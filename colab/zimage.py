@@ -210,13 +210,18 @@ def run_zimage(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
         except TypeError:
             img = pipe(**kw).images[0]
 
-        prog("Saving PNG", 0.98)
-        fname = f"zimage_{int(time.time() * 1000)}_{tid[:6]}.png"
-        img.save(os.path.join("/content/outputs", fname))
+        prog("Saving WebP", 0.98)
+        stem = f"zimage_{int(time.time() * 1000)}_{tid[:6]}"
+        fname, tname = f"{stem}.webp", f"{stem}_thumb.webp"
+        img.save(os.path.join("/content/outputs", fname), format="WEBP", quality=90, method=4)
+        thumb = img.copy()
+        thumb.thumbnail((256, 256))
+        thumb.save(os.path.join("/content/outputs", tname), format="WEBP", quality=80, method=4)
         elapsed = round(time.perf_counter() - t0, 2)
 
     return {
         "id": tid, "filename": fname, "image_path": f"/api/colab/images/{fname}",
+        "thumb_path": f"/api/colab/images/{tname}",
         "prompt": prompt, "width": w, "height": h, "steps": steps, "seed": seed,
         "lora": lora_uri or None, "lora_scale": lora_scale if lora_uri else None,
         "gpu_elapsed_s": elapsed, "created_at": int(time.time() * 1000),
