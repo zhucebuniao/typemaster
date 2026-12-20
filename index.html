@@ -359,17 +359,9 @@
         $("clearInputBtn").classList.toggle("hidden", !ta.value);
       }
 
-      function safeMsg(raw) {
-        const s = String(raw || "").split("\n").map((x) => x.trim()).filter(Boolean).at(-1) || "";
-        if (!s) return "Failed";
-        if (/Traceback|RuntimeError|CalledProcessError|Command failed|File "|Exception:|\/content\/|\/Users\//i.test(s)) return "Operation failed";
-        if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return "Network error";
-        return s;
-      }
-
       function toast(msg, state = "", sticky = false) {
         clearTimeout(toastTimer);
-        const text = state === "err" ? safeMsg(msg) : (String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean).at(-1) || "");
+        const text = String(msg || "").split("\n").map((s) => s.trim()).filter(Boolean).at(-1) || "Failed";
         statusNotice = { text, state };
         $("statusText").textContent = text;
         $("statusDot").className = `dot ${state}`.trim();
@@ -468,9 +460,8 @@
             $("powerSub").textContent = m.stage || "Loading…";
           } else if (st === "error") {
             pillDot = "dot err";
-            const msg = safeMsg(m.error || "Error");
             $("powerSub").textContent = "Error";
-            $("powerNotice").textContent = msg;
+            $("powerNotice").textContent = m.error || "Error";
             $("powerNotice").classList.remove("hidden");
           } else {
             pillDot = "dot ok";
@@ -606,12 +597,8 @@
         const ratio = active.width && active.height ? `${active.width} / ${active.height}` : "9 / 16";
         const frame = el("div", { class: "stage-frame loading", style: { aspectRatio: ratio } });
         const img = el("img", { alt: "", onclick: () => openLightbox(active) });
-        let tries = 0;
         img.onload = () => { img.classList.add("loaded"); frame.classList.remove("loading"); };
-        img.onerror = () => {
-          if (tries < 3) { tries++; setTimeout(() => { img.src = `${url}&r=${tries}`; }, 800 * tries); }
-          else { frame.classList.remove("loading"); toast("Load failed", "err"); }
-        };
+        img.onerror = () => { frame.classList.remove("loading"); toast("Load failed", "err"); };
         img.src = url;
         if (img.complete && img.naturalWidth > 0) { img.classList.add("loaded"); frame.classList.remove("loading"); }
         stage.classList.add("has-img");
@@ -645,7 +632,7 @@
         }
       }
 
-      async function runAsyncTask(createPath, pollPrefix, body) {
+      async function runAsyncTask(tasksPath, body) {
         setBusy(true);
         const t0 = Date.now();
         let stage = "Queued";
@@ -653,9 +640,9 @@
         renderProg();
         const tick = setInterval(renderProg, 500);
         try {
-          const { task_id } = await api(createPath, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+          const { task_id } = await api(tasksPath, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
           while (true) {
-            const st = await api(`${pollPrefix}/${task_id}`);
+            const st = await api(`${tasksPath}/${task_id}`);
             if (st.stage) { stage = st.stage; renderProg(); }
             if (st.status === "completed") return st.result;
             if (st.status === "failed") throw new Error(st.error || "Failed");
@@ -881,7 +868,7 @@
         if (S.mode === "image") {
           const [width, height] = S.size.split("x").map(Number);
           try {
-            const item = await runAsyncTask("/api/gpu/m/zimage/tasks", "/api/gpu/m/zimage/tasks", {
+            const item = await runAsyncTask("/api/gpu/m/zimage/tasks", {
               prompt: text, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
               lora: S.lora || null, lora_scale: Number($("scaleRange").value),
             });
@@ -892,7 +879,7 @@
           const ref_text = $("refTextInput").value.trim();
           if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
           try {
-            const item = await runAsyncTask("/api/gpu/m/tts/tasks", "/api/gpu/m/tts/tasks", {
+            const item = await runAsyncTask("/api/gpu/m/tts/tasks", {
               text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
               seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
               ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
@@ -903,29 +890,27 @@
         }
       };
 
-      $("lockForm").onsubmit = async (e) => {
-        e.preventDefault();
-        S.token = $("tokenInput").value.trim();
-        if (!S.token) return;
+      let pollTimer = null;
+      async function unlock(token) {
+        S.token = token;
         try {
           await api("/api/tunnel");
-          localStorage.setItem(TOKEN_KEY, S.token);
+          localStorage.setItem(TOKEN_KEY, token);
           $("lockScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
           await poll();
+          if (!pollTimer) pollTimer = setInterval(poll, 3500);
         } catch {}
+      }
+
+      $("lockForm").onsubmit = (e) => {
+        e.preventDefault();
+        const token = $("tokenInput").value.trim();
+        if (token) unlock(token);
       };
 
       document.addEventListener("visibilitychange", () => !document.hidden && poll());
       syncSendBtn();
-      (async () => {
-        if (!S.token) return lock();
-        try {
-          await api("/api/tunnel");
-          $("lockScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
-          await poll();
-        } catch {}
-        setInterval(poll, 3500);
-      })();
+      S.token ? unlock(S.token) : lock();
     </script>
   </body>
 </html>
