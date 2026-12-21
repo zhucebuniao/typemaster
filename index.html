@@ -94,8 +94,8 @@
       .dock-clear { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
       .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
-      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; position: relative; overflow: hidden; }
-      .file-row input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; width: 100%; text-align: left; cursor: pointer; position: relative; }
+      .file-row:active { background: var(--fill); }
       .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
       .file-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -256,13 +256,13 @@
         </div>
         <div class="list">
           <div style="display:flex;align-items:center;padding-right:10px">
-            <label class="file-row" style="flex:1;min-width:0">
-              <input id="refAudioInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.mp4" />
+            <input id="refAudioInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.mp4" class="hidden" />
+            <button id="cloneBtn" type="button" class="file-row" style="flex:1;min-width:0">
               <span class="file-label">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 <span id="cloneName">Clone</span>
               </span>
-            </label>
+            </button>
             <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red)" aria-label="Clear">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -832,6 +832,10 @@
       });
       $("lockBtn").onclick = () => lock();
 
+      $("cloneBtn").onclick = () => {
+        $("refAudioInput").value = "";
+        $("refAudioInput").click();
+      };
       $("refAudioInput").onchange = () => {
         const input = $("refAudioInput");
         const f = input.files?.[0];
