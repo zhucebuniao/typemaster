@@ -256,13 +256,12 @@
         </div>
         <div class="list">
           <div style="display:flex;align-items:center;padding-right:10px">
-            <input id="refAudioInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.mp4" class="hidden" />
-            <button id="cloneBtn" type="button" class="file-row" style="flex:1;min-width:0">
+            <label for="refAudioInput" class="file-row" style="flex:1;min-width:0">
               <span class="file-label">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                 <span id="cloneName">Clone</span>
               </span>
-            </button>
+            </label>
             <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red)" aria-label="Clear">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -297,6 +296,7 @@
       </div>
     </div>
 
+    <input id="refAudioInput" type="file" accept="audio/*" style="position:fixed;top:-2px;left:-2px;width:1px;height:1px;opacity:.001;pointer-events:none" tabindex="-1" aria-hidden="true" />
     <script>
       const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
@@ -832,10 +832,6 @@
       });
       $("lockBtn").onclick = () => lock();
 
-      $("cloneBtn").onclick = () => {
-        $("refAudioInput").value = "";
-        $("refAudioInput").click();
-      };
       $("refAudioInput").onchange = () => {
         const input = $("refAudioInput");
         const f = input.files?.[0];
@@ -843,6 +839,7 @@
         const r = new FileReader();
         r.onload = () => {
           const b64 = String(r.result || "").split(",")[1] || "";
+          input.value = "";
           if (!b64) return toast("Audio file is empty", "err");
           S.refName = f.name;
           S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
@@ -850,7 +847,7 @@
           syncParamsSheet();
           syncParamsBadge();
         };
-        r.onerror = () => toast("Audio read failed", "err");
+        r.onerror = () => { input.value = ""; toast("Audio read failed", "err"); };
         r.readAsDataURL(f);
       };
       $("clearCloneBtn").onclick = () => {
