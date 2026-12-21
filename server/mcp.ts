@@ -86,14 +86,10 @@ async function getGpuRow(db: D1Database) {
     .first<{ url: string; meta: string; updated_at: number }>();
 }
 
-async function gpuFetch(db: D1Database, token: string, path: string, init?: RequestInit): Promise<Response> {
-  const row = await getGpuRow(db);
-  if (!row || Date.now() - Number(row.updated_at) >= 90_000) {
-    throw new Error("GPU offline");
-  }
+async function fetchFromUrl(url: string, token: string, path: string, init?: RequestInit): Promise<Response> {
   const headers = new Headers(init?.headers);
   if (token) headers.set("X-Hub-Secret", token);
-  const resp = await fetch(row.url + path, { ...init, headers });
+  const resp = await fetch(url + path, { ...init, headers });
   if (!resp.ok) {
     let msg = `HTTP ${resp.status}`;
     try {
@@ -105,30 +101,47 @@ async function gpuFetch(db: D1Database, token: string, path: string, init?: Requ
   return resp;
 }
 
+async function gpuFetch(db: D1Database, token: string, path: string, init?: RequestInit): Promise<Response> {
+  const row = await getGpuRow(db);
+  if (!row || Date.now() - Number(row.updated_at) >= 90_000) {
+    throw new Error("GPU offline");
+  }
+  return fetchFromUrl(row.url, token, path, init);
+}
+
+const POLL_DELAYS_MS = [2000, 3000, 4000, 5000];
+
 async function runGpuTask(
   db: D1Database,
   token: string,
   tasksPath: string,
   body: Record<string, unknown>
 ): Promise<Record<string, unknown>> {
+  const row = await getGpuRow(db);
+  if (!row || Date.now() - Number(row.updated_at) >= 90_000) {
+    throw new Error("GPU offline");
+  }
+
   const created = (await (
-    await gpuFetch(db, token, tasksPath, {
+    await fetchFromUrl(row.url, token, tasksPath, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     })
   ).json()) as { task_id: string };
 
-  const deadline = Date.now() + 90_000;
+  const deadline = Date.now() + 180_000;
+  let attempt = 0;
   while (Date.now() < deadline) {
-    const st = (await (await gpuFetch(db, token, `${tasksPath}/${created.task_id}`)).json()) as {
+    const delay = POLL_DELAYS_MS[Math.min(attempt++, POLL_DELAYS_MS.length - 1)];
+    await sleep(delay);
+    const st = (await (await fetchFromUrl(row.url, token, `${tasksPath}/${created.task_id}`)).json()) as {
       status: string;
       result?: Record<string, unknown>;
       error?: string;
     };
     if (st.status === "completed" && st.result) return st.result;
     if (st.status === "failed") throw new Error(st.error || "Task failed");
-    await sleep(800);
   }
   throw new Error("Task timed out");
 }
