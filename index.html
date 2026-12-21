@@ -94,8 +94,8 @@
       .dock-clear { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
       .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
-      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; position: relative; }
-      .file-row input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; position: relative; overflow: hidden; }
+      .file-row input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
       .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
       .file-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -833,13 +833,19 @@
       $("lockBtn").onclick = () => lock();
 
       $("refAudioInput").onchange = () => {
-        const f = $("refAudioInput").files?.[0];
+        const input = $("refAudioInput");
+        const f = input.files?.[0];
         if (!f) return;
-        S.refName = f.name;
-        S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
-        $("cloneName").textContent = f.name.replace(/\.[^.]+$/, "");
         const r = new FileReader();
-        r.onload = () => { S.refB64 = String(r.result || "").split(",")[1] || ""; syncParamsSheet(); syncParamsBadge(); };
+        r.onload = () => {
+          const b64 = String(r.result || "").split(",")[1] || "";
+          if (!b64) return toast("Audio file is empty", "err");
+          S.refName = f.name;
+          S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
+          S.refB64 = b64;
+          syncParamsSheet();
+          syncParamsBadge();
+        };
         r.onerror = () => toast("Audio read failed", "err");
         r.readAsDataURL(f);
       };
