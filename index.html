@@ -94,10 +94,11 @@
       .dock-clear { width: 34px; height: 34px; border-radius: 999px; background: var(--fill); color: var(--label-2); display: grid; place-items: center; flex-shrink: 0; }
       .dock-send { min-width: 34px; height: 34px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
       .dock-send.pill { padding: 0 14px; }
-      .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; width: 100%; text-align: left; cursor: pointer; position: relative; }
-      .file-row:active { background: var(--fill); }
       .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
       .file-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .file-btn { width: auto; max-width: 120px; flex-shrink: 0; font-size: 0; color: transparent; cursor: pointer; }
+      .file-btn::file-selector-button { height: 30px; border: none; border-radius: 999px; background: rgba(0,122,255,.14); color: var(--blue); font: 600 13px var(--font); padding: 0 12px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+      .file-btn::-webkit-file-upload-button { height: 30px; border: none; border-radius: 999px; background: rgba(0,122,255,.14); color: var(--blue); font: 600 13px var(--font); padding: 0 12px; cursor: pointer; -webkit-appearance: none; appearance: none; }
 
       /* Parameters & Controls inside Sheets */
       .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -255,14 +256,13 @@
           <span id="cfgVal" class="sub tabular" style="min-width:26px;text-align:right">4.0</span>
         </div>
         <div class="list">
-          <div style="display:flex;align-items:center;padding-right:10px">
-            <label for="refAudioInput" class="file-row" style="flex:1;min-width:0">
-              <span class="file-label">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-                <span id="cloneName">Clone</span>
-              </span>
-            </label>
-            <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red)" aria-label="Clear">
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px;min-height:44px">
+            <span class="file-label" style="flex:1;min-width:0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              <span id="cloneName">Clone</span>
+            </span>
+            <input id="refAudioInput" class="file-btn" type="file" accept="audio/wav,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/flac,.wav,.mp3,.m4a,.aac,.ogg,.flac" />
+            <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red);flex-shrink:0" aria-label="Clear">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
@@ -296,7 +296,6 @@
       </div>
     </div>
 
-    <input id="refAudioInput" type="file" accept="audio/*" style="position:fixed;top:-2px;left:-2px;width:1px;height:1px;opacity:.001;pointer-events:none" tabindex="-1" aria-hidden="true" />
     <script>
       const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
