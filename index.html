@@ -96,9 +96,7 @@
       .dock-send.pill { padding: 0 14px; }
       .file-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; }
       .file-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .file-btn { width: auto; max-width: 120px; flex-shrink: 0; font-size: 0; color: transparent; cursor: pointer; }
-      .file-btn::file-selector-button { height: 30px; border: none; border-radius: 999px; background: rgba(0,122,255,.14); color: var(--blue); font: 600 13px var(--font); padding: 0 12px; cursor: pointer; -webkit-appearance: none; appearance: none; }
-      .file-btn::-webkit-file-upload-button { height: 30px; border: none; border-radius: 999px; background: rgba(0,122,255,.14); color: var(--blue); font: 600 13px var(--font); padding: 0 12px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+      .file-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(0,122,255,.14); color: var(--blue); font: 600 13px var(--font); flex-shrink: 0; }
 
       /* Parameters & Controls inside Sheets */
       .param-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -124,7 +122,7 @@
       .backdrop { position: fixed; inset: 0; background: transparent; z-index: 80; display: flex; align-items: flex-end; justify-content: center; visibility: hidden; pointer-events: none; transition: background .22s, visibility .22s; }
       .backdrop.open { background: var(--scrim); visibility: visible; pointer-events: auto; }
       .sheet { width: 100%; max-width: 480px; max-height: 78svh; background: var(--bg); border-radius: 28px 28px 0 0; padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform .32s var(--spring); }
-      .backdrop.open .sheet { transform: translateY(0); }
+      .backdrop.open .sheet { transform: none; }
       .grabber { width: 36px; height: 5px; border-radius: 999px; background: var(--label-3); margin: 0 auto; flex-shrink: 0; }
       .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; flex-shrink: 0; }
       .sheet-title { font-size: 16px; font-weight: 600; }
@@ -261,7 +259,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
               <span id="cloneName">Clone</span>
             </span>
-            <input id="refAudioInput" class="file-btn" type="file" accept="audio/wav,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/flac,.wav,.mp3,.m4a,.aac,.ogg,.flac" />
+            <button id="clonePickBtn" type="button" class="file-pill"><span id="cloneBtnText">Choose</span></button>
             <button id="clearCloneBtn" type="button" class="icon-btn hidden" style="width:26px;height:26px;color:var(--red);flex-shrink:0" aria-label="Clear">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -276,7 +274,7 @@
     <div id="powerSheet" class="backdrop"><div class="sheet">
       <div class="grabber"></div>
       <div class="sheet-head"><span id="powerTitle" class="sheet-title">GPU</span><span id="powerSub" class="sub">Offline</span></div>
-      <div id="powerNotice" class="sub hidden" style="padding:0 4px;line-height:1.45;word-break:break-word;color:var(--red)"></div>
+      <div id="powerNotice" class="sub hidden" style="padding:0 4px;line-height:1.45;word-break:break-word;color:var(--red);user-select:text;-webkit-user-select:text"></div>
       <div class="list">
         <a id="colabLink" class="row" href="https://colab.research.google.com/github/zhucebuniao/typemaster/blob/main/colab/studio.ipynb" target="_blank" rel="noopener noreferrer" style="color:var(--blue);font-weight:600;text-decoration:none">Open Colab</a>
         <button id="unloadBtn" type="button" class="row hidden" style="color:var(--orange);font-weight:600">Unload Model</button>
@@ -296,6 +294,7 @@
       </div>
     </div>
 
+    <input id="refAudioInput" type="file" style="position:fixed;top:-100px;left:-100px;width:1px;height:1px;opacity:0" />
     <script>
       const HUB = window.location.origin;
       const TOKEN_KEY = "zimage_hub_token_v1";
@@ -365,10 +364,13 @@
         $("statusText").textContent = text;
         $("statusDot").className = `dot ${state}`.trim();
         if (state === "err") {
+          S.lastError = text;
           $("powerNotice").textContent = text;
           $("powerNotice").classList.remove("hidden");
+        } else if (state === "ok") {
+          S.lastError = "";
         }
-        if (!sticky) toastTimer = setTimeout(() => { statusNotice = null; syncPower(); }, 2600);
+        if (!sticky) toastTimer = setTimeout(() => { statusNotice = null; syncPower(); }, state === "err" ? 8000 : 2600);
       }
 
       async function api(path, opts = {}) {
@@ -467,7 +469,14 @@
             $("powerSub").textContent = "Idle";
             $("powerNotice").classList.add("hidden");
           }
-          if (st === "ready" || st === "preparing" || st === "loading") $("powerNotice").classList.add("hidden");
+          if (st === "ready" || st === "preparing" || st === "loading") {
+            if (S.lastError) {
+              $("powerNotice").textContent = S.lastError;
+              $("powerNotice").classList.remove("hidden");
+            } else {
+              $("powerNotice").classList.add("hidden");
+            }
+          }
         } else {
           $("powerTitle").textContent = "GPU";
           $("powerSub").textContent = "Offline";
@@ -507,6 +516,7 @@
         $("ttsParams").classList.toggle("hidden", isImg);
         $("clearCloneBtn").classList.toggle("hidden", !S.refB64);
         $("cloneName").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "Clone";
+        $("cloneBtnText").textContent = S.refB64 ? "Change" : "Choose";
         $("cloneName").style.color = S.refB64 ? "var(--blue)" : "";
         if (isImg) renderLoras();
       }
@@ -716,7 +726,7 @@
         let sy = 0, dy = 0, active = false;
         sheet.addEventListener("touchstart", (e) => {
           if (e.touches.length !== 1) return;
-          if (e.target.closest("input, textarea, select, label, .slider-row")) return;
+          if (e.target.closest("input, textarea, select, label, button, .slider-row")) return;
           if (scrollEl && scrollEl.contains(e.target) && scrollEl.scrollTop > 0) return;
           sy = e.touches[0].clientY; dy = 0; active = true;
         }, { passive: true });
@@ -831,26 +841,157 @@
       });
       $("lockBtn").onclick = () => lock();
 
-      $("refAudioInput").onchange = () => {
+      let refGen = 0;
+      function normalizePcm(samples, targetDbfs = -18, peakLimit = 0.92) {
+        const len = samples.length;
+        if (!len) return samples;
+        const out = new Float32Array(len);
+        let mean = 0;
+        for (let i = 0; i < len; i++) mean += samples[i];
+        mean /= len;
+        let activeSq = 0, activeN = 0, totalSq = 0;
+        for (let i = 0; i < len; i++) {
+          const x = samples[i] - mean;
+          out[i] = x;
+          const sq = x * x;
+          totalSq += sq;
+          if (Math.abs(x) > 0.0056) { activeSq += sq; activeN++; }
+        }
+        const rms = Math.sqrt(activeN > 0 ? activeSq / activeN : totalSq / len);
+        if (rms > 1e-6) {
+          const gain = Math.min(Math.pow(10, targetDbfs / 20) / rms, 8.0);
+          for (let i = 0; i < len; i++) out[i] *= gain;
+        }
+        let peak = 0;
+        for (let i = 0; i < len; i++) { const a = Math.abs(out[i]); if (a > peak) peak = a; }
+        if (peak > peakLimit) {
+          const scale = peakLimit / peak;
+          for (let i = 0; i < len; i++) out[i] *= scale;
+        }
+        return out;
+      }
+
+      function encodeWavBase64(samples, sampleRate) {
+        samples = normalizePcm(samples, -18, 0.92);
+        const len = samples.length;
+        const buf = new ArrayBuffer(44 + len * 2);
+        const v = new DataView(buf);
+        const wStr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+        wStr(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); wStr(8, "WAVE");
+        wStr(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+        wStr(36, "data"); v.setUint32(40, len * 2, true);
+        for (let i = 0; i < len; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        }
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(bin);
+      }
+
+      async function fileToWavBase64(file) {
+        const ab = await file.arrayBuffer();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) throw new Error("No AudioContext");
+        const ctx = new Ctx();
+        try {
+          const decoded = await ctx.decodeAudioData(ab.slice(0));
+          const targetSr = 24000;
+          const length = Math.max(1, Math.ceil(decoded.duration * targetSr));
+          const off = new OfflineAudioContext(1, length, targetSr);
+          const src = off.createBufferSource();
+          src.buffer = decoded;
+          src.connect(off.destination);
+          src.start(0);
+          const rendered = await off.startRendering();
+          return encodeWavBase64(rendered.getChannelData(0), targetSr);
+        } finally {
+          ctx.close?.().catch?.(() => {});
+        }
+      }
+
+      function readRawBase64(file) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || "").split(",")[1] || "");
+          r.onerror = () => reject(new Error("Audio read failed"));
+          r.readAsDataURL(file);
+        });
+      }
+
+      $("clonePickBtn").addEventListener("click", () => {
+        const input = $("refAudioInput");
+        input.value = "";
+        try {
+          if (typeof input.showPicker === "function") {
+            input.showPicker();
+            return;
+          }
+        } catch (err) {
+          toast(`Picker: ${err.name || err.message}`, "err");
+        }
+        input.click();
+      });
+      $("refAudioInput").addEventListener("change", async () => {
         const input = $("refAudioInput");
         const f = input.files?.[0];
         if (!f) return;
-        const r = new FileReader();
-        r.onload = () => {
-          const b64 = String(r.result || "").split(",")[1] || "";
-          input.value = "";
-          if (!b64) return toast("Audio file is empty", "err");
-          S.refName = f.name;
-          S.refExt = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")) : ".wav";
-          S.refB64 = b64;
-          syncParamsSheet();
-          syncParamsBadge();
-        };
-        r.onerror = () => { input.value = ""; toast("Audio read failed", "err"); };
-        r.readAsDataURL(f);
-      };
+        const ext = f.name.includes(".") ? f.name.slice(f.name.lastIndexOf(".")).toLowerCase() : "";
+        const okAudio = (f.type && f.type.startsWith("audio/")) || /\.(wav|mp3|m4a|aac|ogg|flac|mp4|webm|opus|aiff|caf)$/i.test(ext);
+        if (!okAudio) { input.value = ""; return toast("Please select an audio file", "err"); }
+        const gen = ++refGen;
+        let b64 = "", finalExt = ".wav";
+        try {
+          b64 = await fileToWavBase64(f);
+        } catch {
+          try {
+            b64 = await readRawBase64(f);
+            finalExt = ext || ".wav";
+          } catch {
+            input.value = "";
+            return toast("Audio read failed", "err");
+          }
+        }
+        input.value = "";
+        if (gen !== refGen) return;
+        if (!b64) return toast("Audio file is empty", "err");
+        S.refName = f.name;
+        S.refExt = finalExt;
+        S.refB64 = b64;
+        syncParamsSheet();
+        syncParamsBadge();
+
+        const box = $("refTextInput");
+        box.placeholder = "Transcribing…";
+        toast("Transcribing…", "warn pulse", true);
+        try {
+          const res = await api("/api/transcribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ audio: b64 }),
+          });
+          if (gen !== refGen) return;
+          box.placeholder = "Transcript...";
+          if (res.text) {
+            box.value = res.text;
+            toast("Transcript ready", "ok");
+          } else {
+            toast("No speech detected", "warn");
+          }
+        } catch (err) {
+          if (gen !== refGen) return;
+          box.placeholder = "Transcript...";
+          toast(err.message || "Transcribe failed", "err");
+        }
+      });
       $("clearCloneBtn").onclick = () => {
+        refGen++;
         S.refB64 = S.refName = ""; $("refAudioInput").value = $("refTextInput").value = "";
+        $("refTextInput").placeholder = "Transcript...";
         syncParamsSheet(); syncParamsBadge();
       };
 
@@ -883,10 +1024,11 @@
           } catch (err) { toast(err.message, "err"); }
         } else {
           const ref_text = $("refTextInput").value.trim();
+          const inst = $("ttsStyle").value.trim() || null;
           if (S.refB64 && !ref_text) return toast("Ref transcript required", "err");
           try {
             const item = await runAsyncTask("/api/gpu/m/tts/tasks", {
-              text, instruction: $("ttsStyle").value.trim() || null, cfg_scale: Number($("cfgRange").value),
+              text, instruction: inst, cfg_scale: inst ? Number($("cfgRange").value) : 1.0,
               seed: $("ttsSeed").value.trim() ? Number($("ttsSeed").value) : null,
               ref_audio_b64: S.refB64 || null, ref_audio_ext: S.refExt, ref_text: ref_text || null,
             });

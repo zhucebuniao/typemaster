@@ -12,6 +12,7 @@ export default defineConfig({
 		},
 		env: {
 			DB: bindings.d1({ name: "hybrid-hub-db" }),
+			AI: bindings.ai(),
 			API_TOKEN: bindings.secret(),
 		},
 	},

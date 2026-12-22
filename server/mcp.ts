@@ -1,3 +1,7 @@
+interface WorkersAI {
+  run: (model: string, input: Record<string, unknown>) => Promise<Record<string, unknown>>;
+}
+
 interface RpcRequest {
   jsonrpc: "2.0";
   id?: string | number | null;
@@ -55,14 +59,19 @@ const TOOLS = [
   },
   {
     name: "generate_tts",
-    description: "Synthesize speech with Breeze-TTS-2. Requires 'tts' to be active and ready.",
+    description:
+      "Synthesize speech with Breeze-TTS-2. Supports optional voice cloning via ref_audio_url or ref_audio_b64 (5-15s clean speech recommended). If ref_text is omitted when cloning, it is auto-transcribed with Workers AI. Requires 'tts' to be active and ready.",
     inputSchema: {
       type: "object",
       properties: {
         text: { type: "string", description: "Text to synthesize" },
         instruction: { type: "string", description: "Optional speaking style instruction" },
-        cfg_scale: { type: "number", description: "Optional CFG scale (1.0 - 6.0)" },
+        cfg_scale: { type: "number", description: "Optional CFG scale (1.0 - 6.0; only applies when instruction is provided)" },
         seed: { type: "integer", description: "Optional random seed" },
+        ref_audio_url: { type: "string", description: "Optional reference audio URL for voice cloning (supports previous audio_url or external HTTP(S) audio URL)" },
+        ref_audio_b64: { type: "string", description: "Optional base64-encoded reference audio (or data:audio/...;base64,... URI) for voice cloning" },
+        ref_audio_ext: { type: "string", description: "Optional reference audio extension (e.g. .wav, .mp3, .m4a); auto-detected if omitted" },
+        ref_text: { type: "string", description: "Optional verbatim transcript of the reference audio; auto-transcribed via Workers AI if omitted" },
       },
       required: ["text"],
     },
@@ -151,12 +160,95 @@ function mediaUrl(origin: string, path: string, token: string): string {
   return `${origin}${path}${q}`;
 }
 
+function extFromMimeOrPath(mime?: string | null, path?: string | null): string {
+  const m = (mime || "").toLowerCase().split(";")[0].trim();
+  const mimeMap: Record<string, string> = {
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/wave": ".wav",
+    "audio/mpeg": ".mp3",
+    "audio/mp3": ".mp3",
+    "audio/mp4": ".m4a",
+    "audio/x-m4a": ".m4a",
+    "audio/aac": ".aac",
+    "audio/ogg": ".ogg",
+    "audio/flac": ".flac",
+    "audio/webm": ".webm",
+  };
+  if (mimeMap[m]) return mimeMap[m];
+  if (path) {
+    const clean = path.split("?")[0];
+    const match = clean.match(/\.(wav|mp3|m4a|aac|ogg|flac|mp4|webm|opus)$/i);
+    if (match) return `.${match[1].toLowerCase()}`;
+  }
+  return ".wav";
+}
+
+async function resolveRefAudio(
+  args: Record<string, unknown>,
+  db: D1Database,
+  origin: string,
+  token: string,
+  ai?: WorkersAI
+): Promise<{ ref_audio_b64: string; ref_audio_ext: string; ref_text: string } | null> {
+  const rawUrl = typeof args.ref_audio_url === "string" ? args.ref_audio_url.trim() : "";
+  const rawB64 = typeof args.ref_audio_b64 === "string" ? args.ref_audio_b64.trim() : "";
+  if (!rawUrl && !rawB64) return null;
+
+  let b64 = "";
+  let ext = typeof args.ref_audio_ext === "string" ? args.ref_audio_ext.trim().toLowerCase() : "";
+  if (ext && !ext.startsWith(".")) ext = `.${ext}`;
+
+  if (rawB64) {
+    const dataMatch = rawB64.match(/^data:([^;]+);base64,(.+)$/i);
+    if (dataMatch) {
+      if (!ext) ext = extFromMimeOrPath(dataMatch[1], null);
+      b64 = dataMatch[2].trim();
+    } else {
+      b64 = rawB64;
+    }
+    if (!ext) ext = ".wav";
+  } else if (rawUrl) {
+    let resp: Response;
+    let parsed: URL;
+    try {
+      parsed = new URL(rawUrl);
+    } catch {
+      throw new Error("Invalid ref_audio_url");
+    }
+    if (parsed.origin === origin && parsed.pathname.startsWith("/api/gpu/")) {
+      resp = await gpuFetch(db, token, parsed.pathname.slice(8) + parsed.search);
+    } else if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      resp = await fetch(rawUrl);
+      if (!resp.ok) throw new Error(`Failed to fetch ref_audio_url (HTTP ${resp.status})`);
+    } else {
+      throw new Error("ref_audio_url must be http:// or https://");
+    }
+    const buf = await resp.arrayBuffer();
+    if (!buf.byteLength) throw new Error("Reference audio is empty");
+    if (buf.byteLength > 15 * 1024 * 1024) throw new Error("Reference audio exceeds 15MB limit");
+    b64 = toBase64(buf);
+    if (!ext) ext = extFromMimeOrPath(resp.headers.get("Content-Type"), parsed.pathname);
+  }
+
+  let refText = typeof args.ref_text === "string" ? args.ref_text.trim() : "";
+  if (!refText) {
+    if (!ai) throw new Error("ref_text is required when Workers AI binding is not configured");
+    const tr = await ai.run("@cf/openai/whisper-large-v3-turbo", { audio: b64, task: "transcribe" });
+    refText = String(tr?.text || "").trim();
+    if (!refText) throw new Error("Auto-transcription returned empty text; please provide ref_text explicitly");
+  }
+
+  return { ref_audio_b64: b64, ref_audio_ext: ext, ref_text: refText };
+}
+
 async function callTool(
   name: string,
   args: Record<string, unknown>,
   db: D1Database,
   origin: string,
-  token: string
+  token: string,
+  ai?: WorkersAI
 ): Promise<ContentBlock[]> {
   if (name === "gpu_status") {
     const row = await getGpuRow(db);
@@ -212,21 +304,27 @@ async function callTool(
   }
 
   if (name === "generate_tts") {
+    const inst = typeof args.instruction === "string" ? args.instruction.trim() || null : null;
+    const ref = await resolveRefAudio(args, db, origin, token, ai);
+    const cfgScale = inst ? (args.cfg_scale ?? 4.0) : 1.0;
     const res = await runGpuTask(db, token, "/m/tts/tasks", {
       text: args.text,
-      instruction: args.instruction ?? null,
-      cfg_scale: args.cfg_scale ?? null,
+      instruction: inst,
+      cfg_scale: cfgScale,
       seed: args.seed ?? null,
+      ...(ref ? ref : {}),
     });
-    const out = {
+    const out: Record<string, unknown> = {
       audio_url: mediaUrl(origin, String(res.audio_path), token),
       text: res.text,
       instruction: res.instruction,
+      cloned: Boolean(res.cloned),
       cfg_scale: res.cfg_scale,
       seed: res.seed,
       duration_s: res.duration_s,
       gpu_elapsed_s: res.gpu_elapsed_s,
     };
+    if (ref) out.ref_text = ref.ref_text;
     return [{ type: "text", text: JSON.stringify(out, null, 2) }];
   }
 
@@ -238,7 +336,8 @@ export async function handleMcp(
   db: D1Database,
   origin: string,
   token: string,
-  cors: Record<string, string>
+  cors: Record<string, string>,
+  ai?: WorkersAI
 ): Promise<Response> {
   const reply = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
@@ -276,7 +375,7 @@ export async function handleMcp(
     const name = String(rpc.params?.name || "");
     const args = (rpc.params?.arguments as Record<string, unknown>) || {};
     try {
-      const content = await callTool(name, args, db, origin, token);
+      const content = await callTool(name, args, db, origin, token, ai);
       return ok({ content });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);

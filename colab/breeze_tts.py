@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -46,6 +47,26 @@ def ensure_rt():
     return _RT
 
 
+def normalize_audio(audio, target_dbfs: float = -16.0, peak_limit: float = 0.94):
+    import numpy as np
+
+    arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+    if arr.size == 0:
+        return arr
+    arr = arr - float(np.mean(arr))
+    abs_arr = np.abs(arr)
+    active = arr[abs_arr > 0.0056]
+    rms = float(np.sqrt(np.mean(active * active))) if active.size > 0 else float(np.sqrt(np.mean(arr * arr)))
+    if rms > 1e-6:
+        target_rms = 10.0 ** (target_dbfs / 20.0)
+        gain = min(target_rms / rms, 10.0)
+        arr = arr * gain
+    peak = float(np.max(np.abs(arr)))
+    if peak > peak_limit:
+        arr = arr * (peak_limit / peak)
+    return np.clip(arr, -1.0, 1.0)
+
+
 def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
     import soundfile as sf
     from breeze_infer.runtime import set_all_seeds
@@ -61,12 +82,31 @@ def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
 
     ref_b64, ref_text = body.get("ref_audio_b64"), str(body.get("ref_text") or "").strip()
     ref_path: Path | None = None
+    ref_cleanup: list[Path] = []
     if ref_b64:
         if not ref_text:
             raise ValueError("ref_text is required with ref_audio")
-        ext = str(body.get("ref_audio_ext") or ".wav")
-        ref_path = REF_DIR / f"ref_{tid}{ext if ext.startswith('.') else '.' + ext}"
-        ref_path.write_bytes(base64.b64decode(ref_b64))
+        REF_DIR.mkdir(parents=True, exist_ok=True)
+        ext = str(body.get("ref_audio_ext") or ".wav").lower()
+        if not ext.startswith("."):
+            ext = "." + ext
+        raw_path = REF_DIR / f"ref_{tid}{ext}"
+        raw_path.write_bytes(base64.b64decode(ref_b64))
+        ref_cleanup.append(raw_path)
+        if ext != ".wav":
+            wav_path = REF_DIR / f"ref_{tid}.wav"
+            proc = subprocess.run(
+                ["ffmpeg", "-y", "-i", str(raw_path), "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(wav_path)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            if proc.returncode != 0 or not wav_path.is_file():
+                raise ValueError(f"Unsupported reference audio format ({ext}): {proc.stderr.strip()[-200:]}")
+            ref_cleanup.append(wav_path)
+            ref_path = wav_path
+        else:
+            ref_path = raw_path
 
     try:
         with _LOCK:
@@ -82,7 +122,7 @@ def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
                 req.update(ref_audio_path=str(ref_path), ref_text=ref_text)
 
             tpl = select_template_name(req)
-            eff_cfg = 1.0 if tpl == "tts_plain" else max(0.1, cfg_scale)
+            eff_cfg = max(0.1, cfg_scale) if inst else 1.0
             set_all_seeds(seed)
             inputs = prepare_inputs(
                 _TOK, _ATOK, _MODEL, [req], get_template(tpl),
@@ -90,21 +130,26 @@ def run_tts(tid: str, body: dict[str, Any], prog) -> dict[str, Any]:
             )
 
             fname = f"tts_{int(time.time() * 1000)}_{tid[:6]}.wav"
+            chunks = []
             frames, last_t = 0, 0.0
             prog("Synthesizing 0.0s", None)
-            with sf.SoundFile(OUTPUT_DIR / fname, mode="w", samplerate=rt.sample_rate, channels=1, subtype="PCM_16") as wf:
-                for chunk in rt.iter_audio_chunks(inputs, request_id=tid, seed=seed):
-                    wf.write(chunk.audio)
-                    frames += len(chunk.audio)
-                    if time.monotonic() - last_t >= 0.25:
-                        prog(f"Synthesizing {frames / rt.sample_rate:.1f}s", None)
-                        last_t = time.monotonic()
+            for chunk in rt.iter_audio_chunks(inputs, request_id=tid, seed=seed):
+                chunks.append(chunk.audio)
+                frames += len(chunk.audio)
+                if time.monotonic() - last_t >= 0.25:
+                    prog(f"Synthesizing {frames / rt.sample_rate:.1f}s", None)
+                    last_t = time.monotonic()
+
+            import numpy as np
+            full_audio = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+            full_audio = normalize_audio(full_audio, target_dbfs=-16.0, peak_limit=0.94)
+            sf.write(OUTPUT_DIR / fname, full_audio, rt.sample_rate, subtype="PCM_16")
 
             elapsed = round(time.perf_counter() - t0, 2)
             dur = round(frames / rt.sample_rate, 2)
     finally:
-        if ref_path:
-            ref_path.unlink(missing_ok=True)
+        for p in ref_cleanup:
+            p.unlink(missing_ok=True)
 
     return {
         "id": tid,

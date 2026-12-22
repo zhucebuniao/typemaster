@@ -3,6 +3,7 @@ import { handleMcp } from "./mcp";
 
 interface HubEnv {
   DB: D1Database;
+  AI?: { run: (model: string, input: Record<string, unknown>) => Promise<Record<string, unknown>> };
   API_TOKEN?: string;
 }
 
@@ -82,7 +83,7 @@ export default {
   async fetch(req: Request): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
-    const { DB, API_TOKEN } = env as unknown as HubEnv;
+    const { DB, AI, API_TOKEN } = env as unknown as HubEnv;
     const token = (API_TOKEN || "").trim();
     const url = new URL(req.url);
     const { pathname: p } = url;
@@ -95,7 +96,7 @@ export default {
     await ensureSchema(DB);
 
     if (p === "/mcp") {
-      return handleMcp(req, DB, url.origin, token, CORS);
+      return handleMcp(req, DB, url.origin, token, CORS, AI);
     }
 
     if (p === "/api/tunnel") {
@@ -119,6 +120,23 @@ export default {
           services[r.id] = { online: now - Number(r.updated_at) < 90_000, meta: JSON.parse(r.meta || "{}"), updated_at: r.updated_at };
         }
         return json({ services });
+      }
+    }
+
+    if (p === "/api/transcribe" && req.method === "POST") {
+      if (!AI) return json({ error: "Workers AI binding not configured" }, 503);
+      try {
+        const b = (await req.json()) as { audio?: string; language?: string };
+        const audio = (b.audio || "").trim();
+        if (!audio) return json({ error: "audio is required" }, 400);
+        const input: Record<string, unknown> = { audio, task: "transcribe" };
+        if (b.language) input.language = b.language;
+        const res = await AI.run("@cf/openai/whisper-large-v3-turbo", input);
+        const info = (res?.transcription_info || {}) as { language?: string };
+        return json({ text: String(res?.text || "").trim(), language: info.language || null });
+      } catch (err) {
+        console.error("[hub] transcribe error:", err);
+        return json({ error: err instanceof Error ? err.message : "Transcribe failed" }, 502);
       }
     }
 
