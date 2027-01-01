@@ -37,6 +37,14 @@ MODELS: dict[str, dict[str, Any]] = {
         "pip": ["diffusers>=0.41.0", "transformers", "accelerate", "safetensors", "peft", "pillow"],
         "system_uninstall": ["torchao"],
     },
+    "anima": {
+        "name": "Anima",
+        "script": "/content/anima.py",
+        "venv": "/content/venvs/anima",
+        "output_dir": "/content/anima_outputs",
+        "pip": ["diffusers>=0.41.0", "transformers", "accelerate", "safetensors", "peft", "pillow", "sentencepiece"],
+        "system_uninstall": ["torchao"],
+    },
     "tts": {
         "name": "Breeze-TTS-2",
         "script": "/content/breeze_tts.py",

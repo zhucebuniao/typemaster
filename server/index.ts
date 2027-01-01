@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
+import { serveFishClip } from "./fish";
 import { handleMcp } from "./mcp";
 
 interface HubEnv {
   DB: D1Database;
   AI?: { run: (model: string, input: Record<string, unknown>) => Promise<Record<string, unknown>> };
   API_TOKEN?: string;
+  FISH_API_KEY?: string;
 }
 
 const CORS: Record<string, string> = {
@@ -22,19 +24,36 @@ const json = (data: unknown, status = 200) =>
 let schemaReady = false;
 async function ensureSchema(db: D1Database) {
   if (schemaReady) return;
-  await db
-    .prepare(
+  await db.batch([
+    db.prepare(
       `CREATE TABLE IF NOT EXISTS tunnels (id TEXT PRIMARY KEY, url TEXT NOT NULL, meta TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL)`
-    )
-    .run();
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS kv_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)`
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS fish_clips (id TEXT PRIMARY KEY, mime TEXT NOT NULL, data_b64 TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL)`
+    ),
+  ]);
   schemaReady = true;
 }
 
-function authorized(req: Request, url: URL, token: string): boolean {
+const enc = new TextEncoder();
+async function safeEqual(a: string, b: string): Promise<boolean> {
+  if (!a || !b) return false;
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ]);
+  return crypto.subtle.timingSafeEqual(ha, hb);
+}
+
+async function authorized(req: Request, url: URL, token: string): Promise<boolean> {
   if (!token) return true;
   const auth = req.headers.get("Authorization") || "";
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  return bearer === token || url.searchParams.get("token") === token;
+  const candidate = bearer || url.searchParams.get("token") || "";
+  return safeEqual(candidate, token);
 }
 
 async function proxyGpu(
@@ -83,7 +102,8 @@ export default {
   async fetch(req: Request): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
-    const { DB, AI, API_TOKEN } = env as unknown as HubEnv;
+    const hubEnv = env as unknown as HubEnv;
+    const { DB, AI, API_TOKEN } = hubEnv;
     const token = (API_TOKEN || "").trim();
     const url = new URL(req.url);
     const { pathname: p } = url;
@@ -91,12 +111,16 @@ export default {
     if (p === "/api/health" && req.method === "GET") {
       return json({ ok: true, time: Date.now(), auth_required: Boolean(token) });
     }
-    if (!authorized(req, url, token)) return json({ error: "Unauthorized" }, 401);
+    if (!(await authorized(req, url, token))) return json({ error: "Unauthorized" }, 401);
 
     await ensureSchema(DB);
 
     if (p === "/mcp") {
-      return handleMcp(req, DB, url.origin, token, CORS, AI);
+      return handleMcp(req, DB, url.origin, token, CORS, AI, hubEnv.FISH_API_KEY);
+    }
+
+    if (p.startsWith("/api/fish/clips/") && req.method === "GET") {
+      return serveFishClip(DB, p.slice("/api/fish/clips/".length), CORS);
     }
 
     if (p === "/api/tunnel") {

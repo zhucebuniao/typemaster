@@ -38,6 +38,7 @@
       button { font: inherit; border: none; background: none; color: inherit; cursor: pointer; user-select: none; transition: transform .16s var(--spring), opacity .16s; }
       button:active:not(:disabled) { transform: scale(.96); }
       button:disabled { opacity: .36; cursor: not-allowed; }
+      button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
       .sub { font: 12px var(--mono); color: var(--label-2); }
 
       /* Status Dot */
@@ -107,8 +108,9 @@
       .field-input::placeholder { color: var(--label-3); }
       .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
       .chip { height: 30px; padding: 0 12px; border-radius: 999px; background: rgba(0,122,255,.12); color: var(--blue); font: 500 12px var(--mono); }
-      .slider-row { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
-      input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
+      .slider-row { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .field-stack { background: var(--surface); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+      input[type="range"].ios-slider { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; background: transparent; outline: none; touch-action: pan-x; }
       input[type="range"].ios-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--fill-2); }
       input[type="range"].ios-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
 
@@ -167,8 +169,9 @@
     <div id="appShell" class="app hidden">
       <header class="topbar">
         <div class="mode-wrap">
-          <select id="modeSelect" class="mode-select glass" aria-label="Mode">
-            <option value="image" selected>Image</option>
+          <select id="modeSelect" name="mode" class="mode-select glass" aria-label="Mode">
+            <option value="image" selected>Z-Image</option>
+            <option value="anima">Anima</option>
             <option value="tts">TTS</option>
           </select>
           <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
@@ -208,8 +211,8 @@
       <div id="imgParams" class="sheet-section" style="flex:1">
         <div class="param-grid">
           <div class="field">
-            <span class="sub">Size</span>
-            <select id="sizeSelect" class="field-select tabular" aria-label="Image size">
+            <label for="sizeSelect" class="sub">Size</label>
+            <select id="sizeSelect" name="size" class="field-select tabular">
               <option value="576x1024" selected>576×1024</option>
               <option value="768x1024">768×1024</option>
               <option value="1024x1024">1024×1024</option>
@@ -218,14 +221,30 @@
             </select>
             <svg class="select-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
-          <label class="field">
+          <label class="field" for="seedInput">
             <span class="sub">Seed</span>
-            <input id="seedInput" class="field-input mono tabular" type="number" placeholder="—" />
+            <input id="seedInput" name="seed" class="field-input mono tabular" type="number" inputmode="numeric" placeholder="—" />
           </label>
         </div>
+        <div id="animaExtra" class="sheet-section hidden">
+          <div class="slider-row">
+            <label for="animaStepsRange" class="sub" style="min-width:36px">Steps</label>
+            <input id="animaStepsRange" name="steps" class="ios-slider" type="range" min="10" max="50" step="2" value="30" />
+            <span id="animaStepsVal" class="sub tabular" style="min-width:26px;text-align:right">30</span>
+          </div>
+          <div class="slider-row">
+            <label for="animaCfgRange" class="sub" style="min-width:36px">CFG</label>
+            <input id="animaCfgRange" name="guidance_scale" class="ios-slider" type="range" min="1" max="8" step="0.5" value="4.5" />
+            <span id="animaCfgVal" class="sub tabular" style="min-width:26px;text-align:right">4.5</span>
+          </div>
+          <div class="field-stack">
+            <label for="animaNegInput" class="sub">Negative</label>
+            <textarea id="animaNegInput" name="negative_prompt" class="field-input" rows="2" style="resize:none;font-size:14px" placeholder="Default Anima negative prompt…"></textarea>
+          </div>
+        </div>
         <div class="slider-row">
-          <span class="sub">LoRA</span>
-          <input id="scaleRange" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
+          <label for="scaleRange" class="sub">LoRA</label>
+          <input id="scaleRange" name="lora_scale" class="ios-slider" type="range" min="0" max="1.5" step="0.05" value="0.8" />
           <span id="scaleVal" class="sub tabular" style="min-width:34px;text-align:right">0.80</span>
           <button id="refreshLorasBtn" type="button" class="icon-btn" style="width:28px;height:28px" aria-label="Refresh"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
         </div>
@@ -323,19 +342,40 @@
         return svg;
       };
 
+      const stageEmptyIcon = () => {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", "28"); svg.setAttribute("height", "28"); svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "1.5");
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z");
+        svg.append(p);
+        return el("div", { class: "stage-empty" }, svg);
+      };
+
       const S = {
         token: localStorage.getItem(TOKEN_KEY) || "",
-        mode: "image", size: "576x1024", lora: "", loras: [], lorasLoaded: false, lorasLoading: false,
+        mode: "image",
+        sizeByModel: { zimage: "576x1024", anima: "768x1024" },
+        loraByModel: { zimage: "", anima: "" },
+        lorasByModel: { zimage: [], anima: [] },
+        lorasLoaded: { zimage: false, anima: false },
+        lorasLoading: { zimage: false, anima: false },
         gpu: null, busy: false,
-        gallery: [], activeImg: null, clips: [], activeClip: null, historyLoaded: false,
-        drafts: { image: "", tts: "" },
+        galleries: { zimage: [], anima: [] },
+        activeImg: { zimage: null, anima: null },
+        clips: [], activeClip: null, historyLoaded: false,
+        drafts: { image: "", anima: "", tts: "" },
         refB64: "", refExt: ".wav", refName: "",
       };
       let toastTimer = null;
       let statusNotice = null;
 
-      const MODEL_NAME = { zimage: "Z-Image", tts: "Breeze-TTS-2" };
-      const curModelId = () => (S.mode === "image" ? "zimage" : "tts");
+      const MODEL_NAME = { zimage: "Z-Image", anima: "Anima", tts: "Breeze-TTS-2" };
+      const isImageMode = (m = S.mode) => m === "image" || m === "anima";
+      const curModelId = () => (S.mode === "image" ? "zimage" : S.mode === "anima" ? "anima" : "tts");
+      const curImgModel = () => (S.mode === "anima" ? "anima" : "zimage");
+      const curGallery = () => S.galleries[curImgModel()];
+      const curLoras = () => S.lorasByModel[curImgModel()];
       const mediaUrl = (path) => `${HUB}${path}?token=${encodeURIComponent(S.token)}`;
       const isGpuOnline = () => Boolean(S.gpu?.online);
       const gpuMeta = () => S.gpu?.meta || {};
@@ -387,7 +427,11 @@
       }
 
       function syncParamsBadge() {
-        const active = S.mode === "image" ? Boolean(S.lora) : Boolean(S.refB64 || $("ttsStyle").value.trim());
+        const active = S.mode === "image"
+          ? Boolean(S.loraByModel.zimage)
+          : S.mode === "anima"
+            ? Boolean(S.loraByModel.anima || $("animaNegInput").value.trim())
+            : Boolean(S.refB64 || $("ttsStyle").value.trim());
         $("paramsBtn").classList.toggle("has-active", active);
       }
 
@@ -426,12 +470,15 @@
         const cur = activeModel();
         const switching = online && (gpuState() === "preparing" || gpuState() === "loading");
         syncSendBtn();
-        $("refreshLorasBtn").disabled = v || !isModelReady("zimage");
+        $("refreshLorasBtn").disabled = v || !isImageMode() || !isModelReady(curImgModel());
         $("unloadBtn").disabled = v || !online || !cur || switching;
       }
 
       function lock(shake = false) {
-        S.token = ""; S.lorasLoaded = S.lorasLoading = S.historyLoaded = false;
+        S.token = "";
+        S.lorasLoaded = { zimage: false, anima: false };
+        S.lorasLoading = { zimage: false, anima: false };
+        S.historyLoaded = false;
         localStorage.removeItem(TOKEN_KEY);
         document.querySelectorAll(".backdrop").forEach((b) => b.classList.remove("open"));
         $("appShell").classList.add("hidden");
@@ -490,14 +537,17 @@
       }
 
       function renderLoras() {
-        const cur = S.loras.find((l) => l.gdrive_uri === S.lora);
+        const m = curImgModel();
+        const loras = S.lorasByModel[m];
+        const selected = S.loraByModel[m];
+        const cur = loras.find((l) => l.gdrive_uri === selected);
         $("triggerChip").textContent = cur?.trigger_word ? `+ ${cur.trigger_word}` : "";
         $("triggerRow").classList.toggle("hidden", !cur?.trigger_word);
         syncParamsBadge();
 
         const list = $("loraList");
         list.replaceChildren();
-        for (const item of [{ gdrive_uri: "", name: "Base" }, ...S.loras]) {
+        for (const item of [{ gdrive_uri: "", name: "Base" }, ...loras]) {
           const meta = [item.size_mb ? `${item.size_mb} MB` : "", item.trigger_word || ""].filter(Boolean).join(" · ");
           const info = el("div", { style: { display: "flex", flexDirection: "column", gap: "2px", minWidth: "0" } },
             el("span", { textContent: item.name.replace(/\.safetensors$/, ""), style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }),
@@ -505,30 +555,41 @@
           );
           list.append(el("button", {
             type: "button", class: "row",
-            onclick: () => { S.lora = item.gdrive_uri; renderLoras(); },
-          }, info, item.gdrive_uri === S.lora ? el("span", { textContent: "✓", style: { color: "var(--blue)", fontWeight: "700" } }) : null));
+            onclick: () => { S.loraByModel[m] = item.gdrive_uri; renderLoras(); },
+          }, info, item.gdrive_uri === selected ? el("span", { textContent: "✓", style: { color: "var(--blue)", fontWeight: "700" } }) : null));
         }
       }
 
       function syncParamsSheet() {
-        const isImg = S.mode === "image";
+        const isImg = isImageMode();
         $("imgParams").classList.toggle("hidden", !isImg);
+        $("animaExtra").classList.toggle("hidden", S.mode !== "anima");
         $("ttsParams").classList.toggle("hidden", isImg);
         $("clearCloneBtn").classList.toggle("hidden", !S.refB64);
         $("cloneName").textContent = S.refName ? S.refName.replace(/\.[^.]+$/, "") : "Clone";
         $("cloneBtnText").textContent = S.refB64 ? "Change" : "Choose";
         $("cloneName").style.color = S.refB64 ? "var(--blue)" : "";
-        if (isImg) renderLoras();
+        if (isImg) {
+          $("sizeSelect").value = S.sizeByModel[curImgModel()];
+          renderLoras();
+        }
       }
 
       let lbIdx = 0;
       function syncLightbox(idx, scrollTrack = false) {
-        if (!S.gallery.length) return;
-        lbIdx = Math.max(0, Math.min(idx, S.gallery.length - 1));
-        const item = S.gallery[lbIdx];
-        S.activeImg = item.id;
+        const gallery = curGallery();
+        if (!gallery.length) return;
+        lbIdx = Math.max(0, Math.min(idx, gallery.length - 1));
+        const item = gallery[lbIdx];
+        S.activeImg[curImgModel()] = item.id;
         $("lbSave").href = mediaUrl(item.image_path);
-        $("lbMeta").textContent = [S.gallery.length > 1 && `${lbIdx + 1}/${S.gallery.length}`, item.width && `${item.width}×${item.height}`, item.seed != null && `#${item.seed}`, item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`].filter(Boolean).join(" · ");
+        $("lbMeta").textContent = [
+          gallery.length > 1 && `${lbIdx + 1}/${gallery.length}`,
+          item.width && `${item.width}×${item.height}`,
+          item.guidance_scale != null && `CFG ${item.guidance_scale}`,
+          item.seed != null && `#${item.seed}`,
+          item.gpu_elapsed_s != null && `${item.gpu_elapsed_s}s`,
+        ].filter(Boolean).join(" · ");
         const thumbs = $("lbThumbs").children;
         for (let i = 0; i < thumbs.length; i++) thumbs[i].classList.toggle("active", i === lbIdx);
         thumbs[lbIdx]?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
@@ -539,53 +600,75 @@
         S.drafts[S.mode] = $("composerInput").value;
         S.mode = next;
         $("modeSelect").value = next;
-        $("imageStudio").classList.toggle("hidden", next !== "image");
+        const isImg = isImageMode(next);
+        $("imageStudio").classList.toggle("hidden", !isImg);
         $("ttsStudio").classList.toggle("hidden", next !== "tts");
-        $("composerInput").placeholder = next === "image" ? "Prompt..." : "Text...";
+        $("composerInput").placeholder = next === "anima" ? "Tags / Prompt (@hiroki...)…" : isImg ? "Prompt..." : "Text...";
         $("composerInput").value = S.drafts[next] || "";
         autoGrow();
+        if (isImg) {
+          const m = curImgModel();
+          $("sizeSelect").value = S.sizeByModel[m];
+          renderStage();
+          if (isModelReady(m) && !S.lorasLoaded[m] && !S.lorasLoading[m] && !S.busy) loadLoras(m);
+        }
         syncParamsBadge();
         syncPower();
+        setBusy(S.busy);
       }
 
       function reuseItem(item) {
         if (!item) return;
-        if (S.mode !== "image") switchMode("image");
-        if (item.prompt) { $("composerInput").value = item.prompt; S.drafts.image = item.prompt; autoGrow(); }
-        S.lora = item.lora || "";
+        const itemModel = String(item.image_path || "").includes("/m/anima/") ? "anima" : "zimage";
+        const targetMode = itemModel === "anima" ? "anima" : "image";
+        if (S.mode !== targetMode) switchMode(targetMode);
+        if (item.prompt) { $("composerInput").value = item.prompt; S.drafts[targetMode] = item.prompt; autoGrow(); }
+        S.loraByModel[itemModel] = item.lora || "";
         if (item.lora_scale != null) {
           $("scaleRange").value = String(item.lora_scale);
           $("scaleVal").textContent = Number(item.lora_scale).toFixed(2);
+        }
+        if (itemModel === "anima") {
+          if (item.negative_prompt != null) $("animaNegInput").value = item.negative_prompt;
+          if (item.steps != null) {
+            $("animaStepsRange").value = String(item.steps);
+            $("animaStepsVal").textContent = String(item.steps);
+          }
+          if (item.guidance_scale != null) {
+            $("animaCfgRange").value = String(item.guidance_scale);
+            $("animaCfgVal").textContent = Number(item.guidance_scale).toFixed(1);
+          }
         }
         renderLoras();
         $("seedInput").value = item.seed != null ? String(item.seed) : "";
         if (item.width && item.height) {
           const key = `${item.width}x${item.height}`;
           const sel = $("sizeSelect");
-          if (Array.from(sel.options).some((o) => o.value === key)) { S.size = key; sel.value = key; }
+          if (Array.from(sel.options).some((o) => o.value === key)) { S.sizeByModel[itemModel] = key; sel.value = key; }
         }
         closeLightbox();
         toast("Reused", "ok");
       }
 
       function openLightbox(item) {
-        const startIdx = Math.max(0, S.gallery.findIndex((x) => x.id === item.id));
+        const gallery = curGallery();
+        const startIdx = Math.max(0, gallery.findIndex((x) => x.id === item.id));
         const track = $("lbTrack"), thumbs = $("lbThumbs");
         track.replaceChildren();
         thumbs.replaceChildren();
-        for (let i = 0; i < S.gallery.length; i++) {
-          const it = S.gallery[i];
+        for (let i = 0; i < gallery.length; i++) {
+          const it = gallery[i];
           track.append(el("div", { class: "lb-slide", onclick: () => $("lightbox").classList.toggle("chrome-hidden") },
             el("img", { src: mediaUrl(it.image_path), alt: "" })
           ));
-          if (S.gallery.length > 1) {
+          if (gallery.length > 1) {
             thumbs.append(el("button", {
               type: "button", class: "lb-thumb",
               onclick: (e) => { e.stopPropagation(); syncLightbox(i, true); },
             }, el("img", { src: mediaUrl(it.thumb_path || it.image_path), loading: "lazy", alt: "" })));
           }
         }
-        thumbs.classList.toggle("hidden", S.gallery.length <= 1);
+        thumbs.classList.toggle("hidden", gallery.length <= 1);
         $("lightbox").classList.add("chrome-hidden");
         $("lightbox").classList.remove("hidden");
         track.scrollLeft = startIdx * track.clientWidth;
@@ -598,10 +681,16 @@
       }
 
       function renderStage() {
-        const active = S.gallery.find((x) => x.id === S.activeImg) || S.gallery[0];
+        const m = curImgModel();
+        const gallery = S.galleries[m];
+        const active = gallery.find((x) => x.id === S.activeImg[m]) || gallery[0];
         const stage = $("stage");
-        if (!active?.image_path) { stage.classList.remove("has-img"); return; }
-        S.activeImg = active.id;
+        if (!active?.image_path) {
+          stage.classList.remove("has-img");
+          stage.replaceChildren(stageEmptyIcon());
+          return;
+        }
+        S.activeImg[m] = active.id;
         const url = mediaUrl(active.image_path);
         const ratio = active.width && active.height ? `${active.width} / ${active.height}` : "9 / 16";
         const frame = el("div", { class: "stage-frame loading", style: { aspectRatio: ratio } });
@@ -677,7 +766,7 @@
             toast(`${st.stage || `Loading ${MODEL_NAME[modelId]}`} · ${Math.floor((Date.now() - t0) / 1000)}s`, "warn pulse", true);
             if (st.active_model === modelId && st.state === "ready") {
               toast(`${MODEL_NAME[modelId]} ready`, "ok");
-              if (modelId === "zimage" && !S.lorasLoaded) loadLoras();
+              if ((modelId === "zimage" || modelId === "anima") && !S.lorasLoaded[modelId]) loadLoras(modelId);
               return;
             }
             if (st.state === "error") throw new Error(st.error || "Failed to load model");
@@ -687,15 +776,15 @@
         finally { setBusy(false); syncPower(); }
       }
 
-      async function loadLoras() {
-        if (!isModelReady("zimage") || S.lorasLoading) return;
-        S.lorasLoading = true; setBusy(true);
+      async function loadLoras(modelId = curImgModel()) {
+        if (!isModelReady(modelId) || S.lorasLoading[modelId]) return;
+        S.lorasLoading[modelId] = true; setBusy(true);
         try {
-          S.loras = (await api("/api/gpu/m/zimage/loras")).loras || [];
-          S.lorasLoaded = true;
-          renderLoras();
+          S.lorasByModel[modelId] = (await api(`/api/gpu/m/${modelId}/loras`)).loras || [];
+          S.lorasLoaded[modelId] = true;
+          if (isImageMode() && curImgModel() === modelId) renderLoras();
         } catch (e) { toast(e.message, "err"); }
-        finally { S.lorasLoading = false; setBusy(false); }
+        finally { S.lorasLoading[modelId] = false; setBusy(false); }
       }
 
       async function poll() {
@@ -707,11 +796,17 @@
           if (!S.busy) setBusy(false);
           if (isGpuOnline() && !S.historyLoaded) {
             S.historyLoaded = true;
-            api("/api/gpu/m/zimage/history").then((d) => { S.gallery = d.items || []; renderStage(); }).catch(() => {});
+            api("/api/gpu/m/zimage/history").then((d) => { S.galleries.zimage = d.items || []; if (S.mode === "image") renderStage(); }).catch(() => {});
+            api("/api/gpu/m/anima/history").then((d) => { S.galleries.anima = d.items || []; if (S.mode === "anima") renderStage(); }).catch(() => {});
             api("/api/gpu/m/tts/history").then((d) => { S.clips = d.items || []; renderClips(); }).catch(() => {});
           }
-          if (!isGpuOnline()) S.historyLoaded = S.lorasLoaded = false;
-          if (isModelReady("zimage") && !S.lorasLoaded && !S.lorasLoading && !S.busy) loadLoras();
+          if (!isGpuOnline()) {
+            S.historyLoaded = false;
+            S.lorasLoaded = { zimage: false, anima: false };
+          }
+          for (const m of ["zimage", "anima"]) {
+            if (isModelReady(m) && !S.lorasLoaded[m] && !S.lorasLoading[m] && !S.busy) loadLoras(m);
+          }
         } catch {}
       }
 
@@ -753,7 +848,7 @@
       bindSheet("paramsBtn", "paramsSheet", syncParamsSheet);
 
       $("modeSelect").onchange = () => switchMode($("modeSelect").value);
-      $("sizeSelect").onchange = () => { S.size = $("sizeSelect").value; };
+      $("sizeSelect").onchange = () => { S.sizeByModel[curImgModel()] = $("sizeSelect").value; };
       $("composerInput").oninput = () => { S.drafts[S.mode] = $("composerInput").value; autoGrow(); };
       $("composerInput").onfocus = autoGrow;
       $("composerInput").onblur = autoGrow;
@@ -779,19 +874,23 @@
         t.focus();
       }));
 
-      $("refreshLorasBtn").onclick = loadLoras;
+      $("refreshLorasBtn").onclick = () => loadLoras(curImgModel());
       $("scaleRange").oninput = () => ($("scaleVal").textContent = Number($("scaleRange").value).toFixed(2));
+      $("animaStepsRange").oninput = () => ($("animaStepsVal").textContent = $("animaStepsRange").value);
+      $("animaCfgRange").oninput = () => ($("animaCfgVal").textContent = Number($("animaCfgRange").value).toFixed(1));
+      $("animaNegInput").oninput = syncParamsBadge;
       $("cfgRange").oninput = () => ($("cfgVal").textContent = Number($("cfgRange").value).toFixed(1));
       $("ttsStyle").oninput = syncParamsBadge;
       $("triggerChip").onclick = () => {
-        const tw = S.loras.find((l) => l.gdrive_uri === S.lora)?.trigger_word;
+        const m = curImgModel();
+        const tw = S.lorasByModel[m].find((l) => l.gdrive_uri === S.loraByModel[m])?.trigger_word;
         if (!tw) return;
         const p = $("composerInput");
-        if (!p.value.includes(tw)) { p.value = p.value ? `${tw}, ${p.value}` : tw; S.drafts.image = p.value; autoGrow(); }
+        if (!p.value.includes(tw)) { p.value = p.value ? `${tw}, ${p.value}` : tw; S.drafts[S.mode] = p.value; autoGrow(); }
         $("paramsSheet").classList.remove("open");
         p.focus();
       };
-      $("lbReuse").onclick = () => reuseItem(S.gallery[lbIdx]);
+      $("lbReuse").onclick = () => reuseItem(curGallery()[lbIdx]);
 
       // Simple swipe-down-to-dismiss on full-screen lightbox
       {
@@ -1012,14 +1111,24 @@
         const text = $("composerInput").value.trim();
         if (!text) { $("composerInput").focus(); return; }
         $("composerInput").blur();
-        if (S.mode === "image") {
-          const [width, height] = S.size.split("x").map(Number);
+        if (isImageMode()) {
+          const m = curImgModel();
+          const [width, height] = S.sizeByModel[m].split("x").map(Number);
+          const payload = {
+            prompt: text, width, height,
+            steps: m === "anima" ? Number($("animaStepsRange").value) : 9,
+            seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
+            lora: S.loraByModel[m] || null, lora_scale: Number($("scaleRange").value),
+          };
+          if (m === "anima") {
+            payload.guidance_scale = Number($("animaCfgRange").value);
+            const neg = $("animaNegInput").value.trim();
+            if (neg) payload.negative_prompt = neg;
+          }
           try {
-            const item = await runAsyncTask("/api/gpu/m/zimage/tasks", {
-              prompt: text, width, height, steps: 9, seed: $("seedInput").value.trim() ? Number($("seedInput").value) : null,
-              lora: S.lora || null, lora_scale: Number($("scaleRange").value),
-            });
-            S.activeImg = item.id; S.gallery = [item, ...S.gallery.filter((x) => x.id !== item.id)];
+            const item = await runAsyncTask(`/api/gpu/m/${m}/tasks`, payload);
+            S.activeImg[m] = item.id;
+            S.galleries[m] = [item, ...S.galleries[m].filter((x) => x.id !== item.id)];
             renderStage(); toast(`${item.gpu_elapsed_s}s`, "ok");
           } catch (err) { toast(err.message, "err"); }
         } else {

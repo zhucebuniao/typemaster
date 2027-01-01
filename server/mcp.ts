@@ -1,3 +1,5 @@
+import { listFishVoices, synthesizeAndStoreFishClip } from "./fish";
+
 interface WorkersAI {
   run: (model: string, input: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
@@ -21,30 +23,38 @@ const TOOLS = [
   },
   {
     name: "activate_model",
-    description: "Load or hot-swap the active model on Colab GPU ('zimage' or 'tts'). Returns immediately; poll gpu_status until state is 'ready'.",
+    description: "Load or hot-swap the active model on Colab GPU ('zimage', 'anima', or 'tts'). Returns immediately; poll gpu_status until state is 'ready'.",
     inputSchema: {
       type: "object",
       properties: {
-        model: { type: "string", enum: ["zimage", "tts"], description: "Model ID to activate" },
+        model: { type: "string", enum: ["zimage", "anima", "tts"], description: "Model ID to activate" },
       },
       required: ["model"],
     },
   },
   {
     name: "list_loras",
-    description: "List available Z-Image-Turbo LoRA files (.safetensors) and their trigger words from Google Drive.",
-    inputSchema: { type: "object", properties: {} },
-  },
-  {
-    name: "generate_image",
-    description: "Generate an image with Z-Image-Turbo. Requires 'zimage' to be active and ready.",
+    description: "List available LoRA files (.safetensors) and their trigger words from Google Drive for 'zimage' or 'anima'.",
     inputSchema: {
       type: "object",
       properties: {
+        model: { type: "string", enum: ["zimage", "anima"], default: "zimage", description: "Image model ID whose LoRA folder to scan" },
+      },
+    },
+  },
+  {
+    name: "generate_image",
+    description: "Generate an image with Z-Image-Turbo ('zimage', default 9 steps) or Anima Base v1.0 ('anima', default 30 steps, CFG 4.5, supports negative_prompt). Requires the chosen model to be active and ready.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        model: { type: "string", enum: ["zimage", "anima"], default: "zimage", description: "Image model ID to use" },
         prompt: { type: "string", description: "Image generation prompt" },
-        width: { type: "integer", default: 576 },
+        negative_prompt: { type: "string", description: "Optional negative prompt (used by 'anima'; omitted uses Anima default)" },
+        width: { type: "integer", description: "Image width (default 576 for zimage, 768 for anima)" },
         height: { type: "integer", default: 1024 },
-        steps: { type: "integer", default: 9 },
+        steps: { type: "integer", description: "Inference steps (default 9 for zimage, 30 for anima)" },
+        guidance_scale: { type: "number", description: "CFG scale for 'anima' (default 4.5)" },
         seed: { type: "integer", description: "Optional random seed" },
         lora: { type: "string", description: "Optional LoRA gdrive_uri from list_loras" },
         lora_scale: { type: "number", default: 0.8 },
@@ -72,6 +82,31 @@ const TOOLS = [
         ref_audio_b64: { type: "string", description: "Optional base64-encoded reference audio (or data:audio/...;base64,... URI) for voice cloning" },
         ref_audio_ext: { type: "string", description: "Optional reference audio extension (e.g. .wav, .mp3, .m4a); auto-detected if omitted" },
         ref_text: { type: "string", description: "Optional verbatim transcript of the reference audio; auto-transcribed via Workers AI if omitted" },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "list_fish_voices",
+    description: "List available Chinese female and private Fish Audio voice models (returns reference_id, title, and tags).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Optional keyword to filter voice titles" },
+      },
+    },
+  },
+  {
+    name: "fish_tts",
+    description:
+      "Synthesize expressive speech via Fish Audio cloud API without touching Colab GPU VRAM. Defaults to 's3-pro-free' and saved voice ID. Supports square-bracket emotion tags like [sigh], [chuckle], [whisper], [laughing]. Returns a downloadable audio_url.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "Speech text, optionally including s3-pro emotion cues like [sigh] or [chuckle]" },
+        reference_id: { type: "string", description: "Optional Fish Audio voice model ID from list_fish_voices (uses saved default if omitted)" },
+        model: { type: "string", default: "s3-pro-free", description: "Fish Audio TTS model header (e.g. 's3-pro-free', 's3-pro', 's2.1-pro-free')" },
+        format: { type: "string", enum: ["mp3", "wav", "opus"], default: "mp3", description: "Audio format" },
       },
       required: ["text"],
     },
@@ -248,7 +283,8 @@ async function callTool(
   db: D1Database,
   origin: string,
   token: string,
-  ai?: WorkersAI
+  ai?: WorkersAI,
+  fishApiKey?: string
 ): Promise<ContentBlock[]> {
   if (name === "gpu_status") {
     const row = await getGpuRow(db);
@@ -269,21 +305,30 @@ async function callTool(
   }
 
   if (name === "list_loras") {
-    const resp = await gpuFetch(db, token, "/m/zimage/loras");
+    const model = args.model === "anima" ? "anima" : "zimage";
+    const resp = await gpuFetch(db, token, `/m/${model}/loras`);
     return [{ type: "text", text: JSON.stringify(await resp.json(), null, 2) }];
   }
 
   if (name === "generate_image") {
-    const res = await runGpuTask(db, token, "/m/zimage/tasks", {
+    const model = args.model === "anima" ? "anima" : "zimage";
+    const isAnima = model === "anima";
+    const payload: Record<string, unknown> = {
       prompt: args.prompt,
-      width: args.width ?? 576,
+      width: args.width ?? (isAnima ? 768 : 576),
       height: args.height ?? 1024,
-      steps: args.steps ?? 9,
+      steps: args.steps ?? (isAnima ? 30 : 9),
       seed: args.seed ?? null,
       lora: args.lora ?? null,
       lora_scale: args.lora_scale ?? 0.8,
-    });
-    const out = {
+    };
+    if (isAnima) {
+      if (args.negative_prompt !== undefined) payload.negative_prompt = args.negative_prompt;
+      if (args.guidance_scale !== undefined) payload.guidance_scale = args.guidance_scale;
+    }
+    const res = await runGpuTask(db, token, `/m/${model}/tasks`, payload);
+    const out: Record<string, unknown> = {
+      model,
       image_url: mediaUrl(origin, String(res.image_path), token),
       thumb_url: mediaUrl(origin, String(res.thumb_path), token),
       prompt: res.prompt,
@@ -295,6 +340,10 @@ async function callTool(
       lora_scale: res.lora_scale,
       gpu_elapsed_s: res.gpu_elapsed_s,
     };
+    if (isAnima) {
+      out.negative_prompt = res.negative_prompt;
+      out.guidance_scale = res.guidance_scale;
+    }
     const blocks: ContentBlock[] = [{ type: "text", text: JSON.stringify(out, null, 2) }];
     if (args.include_image && typeof res.thumb_path === "string") {
       const thumbResp = await gpuFetch(db, token, res.thumb_path.replace(/^\/api\/gpu/, ""));
@@ -328,6 +377,30 @@ async function callTool(
     return [{ type: "text", text: JSON.stringify(out, null, 2) }];
   }
 
+  if (name === "list_fish_voices") {
+    const query = typeof args.query === "string" ? args.query : "";
+    const voices = await listFishVoices(db, fishApiKey, query);
+    return [{ type: "text", text: JSON.stringify({ voices, count: voices.length }, null, 2) }];
+  }
+
+  if (name === "fish_tts") {
+    const clip = await synthesizeAndStoreFishClip(db, fishApiKey, {
+      text: String(args.text || ""),
+      reference_id: typeof args.reference_id === "string" ? args.reference_id : undefined,
+      model: typeof args.model === "string" ? args.model : undefined,
+      format: typeof args.format === "string" ? args.format : undefined,
+    });
+    const out = {
+      id: clip.id,
+      audio_url: mediaUrl(origin, `/api/fish/clips/${clip.id}.${clip.ext}`, token),
+      bytes: clip.bytes,
+      model: clip.model,
+      reference_id: clip.reference_id,
+      text: clip.text,
+    };
+    return [{ type: "text", text: JSON.stringify(out, null, 2) }];
+  }
+
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -337,7 +410,8 @@ export async function handleMcp(
   origin: string,
   token: string,
   cors: Record<string, string>,
-  ai?: WorkersAI
+  ai?: WorkersAI,
+  fishApiKey?: string
 ): Promise<Response> {
   const reply = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
@@ -375,7 +449,7 @@ export async function handleMcp(
     const name = String(rpc.params?.name || "");
     const args = (rpc.params?.arguments as Record<string, unknown>) || {};
     try {
-      const content = await callTool(name, args, db, origin, token, ai);
+      const content = await callTool(name, args, db, origin, token, ai, fishApiKey);
       return ok({ content });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);

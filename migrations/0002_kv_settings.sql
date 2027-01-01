@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS kv_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS fish_clips (
+  id TEXT PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data_b64 TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
